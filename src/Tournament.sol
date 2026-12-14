@@ -17,6 +17,14 @@ contract Tournament is ReentrancyGuard {
 
     error ZeroEntryFee();
     error InvalidRegistrationDeadline();
+    error RegistrationClosed();
+    error IncorrectEntryFee();
+    error AlreadyRegistered();
+
+    event TeamRegistered(address indexed captain, string teamName);
+    event TournamentStarted();
+
+    uint256 private constant TEAM_COUNT = 4;
 
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
@@ -30,6 +38,7 @@ contract Tournament is ReentrancyGuard {
 
     address[] private teams;
     mapping(address => string) public teamNames;
+    mapping(address => bool) private registered;
 
     constructor(address organizer_, address trophy_, uint256 entryFee_, uint64 registrationDeadline_) {
         if (entryFee_ == 0) revert ZeroEntryFee();
@@ -40,5 +49,26 @@ contract Tournament is ReentrancyGuard {
         entryFee = entryFee_;
         registrationDeadline = registrationDeadline_;
         state = State.Registration;
+    }
+
+    function register(string calldata teamName) external payable nonReentrant {
+        if (state != State.Registration || block.timestamp >= registrationDeadline) revert RegistrationClosed();
+        if (msg.value != entryFee) revert IncorrectEntryFee();
+        if (registered[msg.sender]) revert AlreadyRegistered();
+
+        registered[msg.sender] = true;
+        teams.push(msg.sender);
+        teamNames[msg.sender] = teamName;
+        prizePool += msg.value;
+        emit TeamRegistered(msg.sender, teamName);
+
+        if (teams.length == TEAM_COUNT) {
+            state = State.Active;
+            emit TournamentStarted();
+        }
+    }
+
+    function getTeams() external view returns (address[] memory) {
+        return teams;
     }
 }
