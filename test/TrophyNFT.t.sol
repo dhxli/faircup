@@ -1,0 +1,53 @@
+// SPDX-License-Identifier: MIT
+pragma solidity 0.8.26;
+
+import {Test} from "forge-std/Test.sol";
+import {TrophyNFT} from "../src/TrophyNFT.sol";
+
+contract TrophyNFTTest is Test {
+    TrophyNFT trophy;
+
+    address owner = address(this);
+    address minter = address(1);
+    address recipient = address(2);
+    address stranger = address(3);
+
+    function setUp() public {
+        trophy = new TrophyNFT(owner);
+        trophy.setMinter(minter, true);
+    }
+
+    function testMintByAllowedMinter() public {
+        vm.prank(minter);
+
+        uint256 tokenId = trophy.mint(recipient);
+
+        assertEq(tokenId, 0);
+        assertEq(trophy.ownerOf(tokenId), recipient);
+    }
+
+    function testMintByNonMinterReverts() public {
+        vm.prank(stranger);
+
+        vm.expectRevert(TrophyNFT.NotMinter.selector);
+        trophy.mint(recipient);
+    }
+
+    function testOwnerCanEnableAndDisableMinter() public {
+        address anotherMinter = address(4);
+
+        trophy.setMinter(anotherMinter, true);
+        assertTrue(trophy.isMinter(anotherMinter));
+
+        trophy.setMinter(anotherMinter, false);
+        assertFalse(trophy.isMinter(anotherMinter));
+    }
+
+    function testNonOwnerCannotSetMinter() public {
+        vm.prank(stranger);
+
+        vm.expectRevert(abi.encodeWithSignature("OwnableUnauthorizedAccount(address)", stranger));
+
+        trophy.setMinter(address(4), true);
+    }
+}
