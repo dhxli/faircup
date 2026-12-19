@@ -7,6 +7,7 @@ const stateNames = ["Регистрация", "Идёт турнир", "Заве
 export default function TournamentPage() {
   const [address, setAddress] = useState("");
   const [tournament, setTournament] = useState(null);
+  const [teamName, setTeamName] = useState("");
   const [error, setError] = useState(null);
 
   async function load() {
@@ -37,6 +38,21 @@ export default function TournamentPage() {
     }
   }
 
+  async function register() {
+    setError(null);
+    try {
+      const provider = new BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      const contract = new Contract(address, abi, signer);
+      const tx = await contract.register(teamName, { value: tournament.entryFee });
+      await tx.wait();
+      setTeamName("");
+      await load();
+    } catch (e) {
+      setError("Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
+    }
+  }
+
   return (
     <div>
       <h2>Турнир</h2>
@@ -62,6 +78,16 @@ export default function TournamentPage() {
               </li>
             ))}
           </ul>
+          {tournament.state === 0 && (
+            <div>
+              <input
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+                placeholder="Название команды"
+              />
+              <button onClick={register}>Зарегистрироваться</button>
+            </div>
+          )}
         </div>
       )}
     </div>
