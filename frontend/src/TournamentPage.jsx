@@ -1,0 +1,95 @@
+import { useState } from "react";
+import { BrowserProvider, Contract, formatEther } from "ethers";
+import abi from "./abi/Tournament.json";
+
+const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
+
+export default function TournamentPage() {
+  const [address, setAddress] = useState("");
+  const [tournament, setTournament] = useState(null);
+  const [teamName, setTeamName] = useState("");
+  const [error, setError] = useState(null);
+
+  async function load() {
+    setError(null);
+    try {
+      const provider = new BrowserProvider(window.ethereum);
+      const contract = new Contract(address, abi, provider);
+      const state = await contract.state();
+      const entryFee = await contract.entryFee();
+      const deadline = await contract.registrationDeadline();
+      const prizePool = await contract.prizePool();
+      const teamAddresses = await contract.getTeams();
+      const teams = [];
+      for (const teamAddress of teamAddresses) {
+        const name = await contract.teamNames(teamAddress);
+        teams.push({ address: teamAddress, name: name });
+      }
+      setTournament({
+        state: Number(state),
+        entryFee: entryFee,
+        deadline: Number(deadline),
+        prizePool: prizePool,
+        teams: teams,
+      });
+    } catch (e) {
+      setTournament(null);
+      setError("Не удалось загрузить турнир: " + (e.shortMessage || e.message));
+    }
+  }
+
+  async function register() {
+    setError(null);
+    try {
+      const provider = new BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      const contract = new Contract(address, abi, signer);
+      const tx = await contract.register(teamName, { value: tournament.entryFee });
+      await tx.wait();
+      setTeamName("");
+      await load();
+    } catch (e) {
+      setError("Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
+    }
+  }
+
+  return (
+    <div>
+      <h2>Турнир</h2>
+      <input
+        value={address}
+        onChange={(e) => setAddress(e.target.value)}
+        placeholder="Адрес контракта Tournament"
+        size={46}
+      />
+      <button onClick={load}>Загрузить</button>
+      {error && <p style={{ color: "red" }}>{error}</p>}
+      {tournament && (
+        <div>
+          <p>Состояние: {stateNames[tournament.state]}</p>
+          <p>Взнос: {formatEther(tournament.entryFee)} ETH</p>
+          <p>Регистрация до: {new Date(tournament.deadline * 1000).toLocaleString()}</p>
+          <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
+          <p>Команды ({tournament.teams.length} из 4):</p>
+          <ul>
+            {tournament.teams.map((team) => (
+              <li key={team.address}>
+                {team.name} ({team.address})
+              </li>
+            ))}
+          </ul>
+          {tournament.state === 0 && (
+            <div>
+              <input
+                value={teamName}
+                onChange={(e) => setTeamName(e.target.value)}
+                placeholder="Название команды"
+              />
+              <button onClick={register}>Зарегистрироваться</button>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
