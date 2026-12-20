@@ -227,6 +227,59 @@ contract TournamentTest is Test {
         assertEq(tournament.runnerUp(), teams[4]);
     }
 
+    function testReportResultRejectsDuringRegistration() public {
+        vm.prank(organizer);
+        vm.expectRevert(Tournament.TournamentNotActive.selector);
+        tournament.reportResult(0, alice);
+    }
+
+    function testReportResultRejectsNonOrganizer() public {
+        address[] memory teams = _startTournament(4);
+        vm.prank(teams[0]);
+        vm.expectRevert(Tournament.NotOrganizer.selector);
+        tournament.reportResult(0, teams[0]);
+    }
+
+    function testReportResultRejectsWinnerFromAnotherMatch() public {
+        address[] memory teams = _startTournament(4);
+        vm.prank(organizer);
+        vm.expectRevert(Tournament.InvalidWinner.selector);
+        tournament.reportResult(0, teams[2]);
+    }
+
+    function testReportResultRejectsSecondResult() public {
+        address[] memory teams = _startTournament(4);
+        vm.startPrank(organizer);
+        tournament.reportResult(0, teams[0]);
+        vm.expectRevert(Tournament.ResultAlreadyReported.selector);
+        tournament.reportResult(0, teams[1]);
+        vm.stopPrank();
+        _assertMatch(0, teams[0], teams[1], teams[0]);
+    }
+
+    function testFinalRequiresBothTeams() public {
+        address[] memory teams = _startTournament(4);
+        vm.startPrank(organizer);
+        vm.expectRevert(Tournament.MatchNotReady.selector);
+        tournament.reportResult(2, teams[0]);
+
+        tournament.reportResult(0, teams[0]);
+        vm.expectRevert(Tournament.MatchNotReady.selector);
+        tournament.reportResult(2, teams[0]);
+        vm.stopPrank();
+    }
+
+    function testReportResultRejectsAfterFinal() public {
+        address[] memory teams = _startTournament(4);
+        vm.startPrank(organizer);
+        tournament.reportResult(0, teams[0]);
+        tournament.reportResult(1, teams[2]);
+        tournament.reportResult(2, teams[0]);
+        vm.expectRevert(Tournament.TournamentNotActive.selector);
+        tournament.reportResult(2, teams[2]);
+        vm.stopPrank();
+    }
+
     function _startTournament(uint8 size) private returns (address[] memory) {
         tournament = new Tournament(organizer, trophy, FEE, DEADLINE, size);
         for (uint256 i = 1; i <= size; i++) {
