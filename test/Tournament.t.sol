@@ -18,7 +18,7 @@ contract TournamentTest is Test {
 
     function setUp() public {
         vm.warp(1 days);
-        tournament = new Tournament(organizer, trophy, FEE, DEADLINE);
+        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, 4);
     }
 
     function testInitialState() public view {
@@ -35,15 +35,15 @@ contract TournamentTest is Test {
 
     function testConstructorRejectsZeroFee() public {
         vm.expectRevert(Tournament.ZeroEntryFee.selector);
-        new Tournament(organizer, trophy, 0, DEADLINE);
+        new Tournament(organizer, trophy, 0, DEADLINE, 4);
     }
 
     function testConstructorRejectsCurrentOrPastDeadline() public {
         vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
-        new Tournament(organizer, trophy, FEE, 1 days);
+        new Tournament(organizer, trophy, FEE, 1 days, 4);
 
         vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
-        new Tournament(organizer, trophy, FEE, 1 days - 1);
+        new Tournament(organizer, trophy, FEE, 1 days - 1, 4);
     }
 
     function testRegisterStoresCaptainNameAndFee() public {
