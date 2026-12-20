@@ -15,6 +15,12 @@ contract Tournament is ReentrancyGuard {
         Cancelled
     }
 
+    struct Match {
+        address teamA;
+        address teamB;
+        address winner;
+    }
+
     error ZeroEntryFee();
     error InvalidRegistrationDeadline();
     error InvalidTeamCount();
@@ -37,6 +43,7 @@ contract Tournament is ReentrancyGuard {
     address public runnerUp;
 
     address[] private teams;
+    Match[] private matches;
     mapping(address => string) public teamNames;
     mapping(address => bool) private registered;
 
@@ -51,6 +58,10 @@ contract Tournament is ReentrancyGuard {
         registrationDeadline = registrationDeadline_;
         maxTeams = maxTeams_;
         state = State.Registration;
+
+        for (uint256 i = 0; i < maxTeams_ - 1; i++) {
+            matches.push();
+        }
     }
 
     function register(string calldata teamName) external payable nonReentrant {
@@ -65,6 +76,10 @@ contract Tournament is ReentrancyGuard {
         emit TeamRegistered(msg.sender, teamName);
 
         if (teams.length == maxTeams) {
+            for (uint256 i = 0; i < maxTeams / 2; i++) {
+                matches[i].teamA = teams[2 * i];
+                matches[i].teamB = teams[2 * i + 1];
+            }
             state = State.Active;
             emit TournamentStarted();
         }
@@ -72,5 +87,10 @@ contract Tournament is ReentrancyGuard {
 
     function getTeams() external view returns (address[] memory) {
         return teams;
+    }
+
+    function getMatch(uint8 matchId) external view returns (address teamA, address teamB, address winner) {
+        Match storage game = matches[matchId];
+        return (game.teamA, game.teamB, game.winner);
     }
 }
