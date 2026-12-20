@@ -161,6 +161,88 @@ contract TournamentTest is Test {
         assertEq(tournament.getTeams().length, 8);
     }
 
+    function testFourTeamTournamentFinishes() public {
+        address[] memory teams = _startTournament(4);
+        _assertMatch(0, teams[0], teams[1], address(0));
+        _assertMatch(1, teams[2], teams[3], address(0));
+        _assertMatch(2, address(0), address(0), address(0));
+
+        vm.startPrank(organizer);
+        tournament.reportResult(1, teams[3]);
+        _assertMatch(2, address(0), teams[3], address(0));
+        tournament.reportResult(0, teams[0]);
+        _assertMatch(2, teams[0], teams[3], address(0));
+
+        vm.expectEmit(address(tournament));
+        emit Tournament.ResultReported(2, teams[3]);
+        vm.expectEmit(address(tournament));
+        emit Tournament.TournamentFinished(teams[3], teams[0]);
+        tournament.reportResult(2, teams[3]);
+        vm.stopPrank();
+
+        _assertMatch(2, teams[0], teams[3], teams[3]);
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
+        assertEq(tournament.champion(), teams[3]);
+        assertEq(tournament.runnerUp(), teams[0]);
+    }
+
+    function testEightTeamTournamentFinishes() public {
+        address[] memory teams = _startTournament(8);
+        vm.startPrank(organizer);
+        tournament.reportResult(0, teams[1]);
+        tournament.reportResult(1, teams[2]);
+        tournament.reportResult(2, teams[5]);
+        tournament.reportResult(3, teams[6]);
+        _assertMatch(4, teams[1], teams[2], address(0));
+        _assertMatch(5, teams[5], teams[6], address(0));
+
+        tournament.reportResult(5, teams[5]);
+        tournament.reportResult(4, teams[2]);
+        _assertMatch(6, teams[2], teams[5], address(0));
+        tournament.reportResult(6, teams[2]);
+        vm.stopPrank();
+
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
+        assertEq(tournament.champion(), teams[2]);
+        assertEq(tournament.runnerUp(), teams[5]);
+    }
+
+    function testSixteenTeamTournamentFinishes() public {
+        address[] memory teams = _startTournament(16);
+        vm.startPrank(organizer);
+        for (uint8 i = 0; i < 8; i++) {
+            tournament.reportResult(i, teams[2 * i]);
+        }
+        for (uint8 i = 0; i < 4; i++) {
+            tournament.reportResult(8 + i, teams[4 * i]);
+        }
+        tournament.reportResult(12, teams[4]);
+        tournament.reportResult(13, teams[12]);
+        _assertMatch(14, teams[4], teams[12], address(0));
+        tournament.reportResult(14, teams[12]);
+        vm.stopPrank();
+
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
+        assertEq(tournament.champion(), teams[12]);
+        assertEq(tournament.runnerUp(), teams[4]);
+    }
+
+    function _startTournament(uint8 size) private returns (address[] memory) {
+        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, size);
+        for (uint256 i = 1; i <= size; i++) {
+            string memory name = vm.toString(i);
+            _register(makeAddr(name), name);
+        }
+        return tournament.getTeams();
+    }
+
+    function _assertMatch(uint8 id, address expectedA, address expectedB, address expectedWinner) private view {
+        (address teamA, address teamB, address winner) = tournament.getMatch(id);
+        assertEq(teamA, expectedA);
+        assertEq(teamB, expectedB);
+        assertEq(winner, expectedWinner);
+    }
+
     function _register(address captain, string memory name) private {
         vm.deal(captain, FEE);
         vm.prank(captain);
