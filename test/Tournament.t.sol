@@ -18,7 +18,7 @@ contract TournamentTest is Test {
 
     function setUp() public {
         vm.warp(1 days);
-        tournament = new Tournament(organizer, trophy, FEE, DEADLINE);
+        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, 4);
     }
 
     function testInitialState() public view {
@@ -35,15 +35,32 @@ contract TournamentTest is Test {
 
     function testConstructorRejectsZeroFee() public {
         vm.expectRevert(Tournament.ZeroEntryFee.selector);
-        new Tournament(organizer, trophy, 0, DEADLINE);
+        new Tournament(organizer, trophy, 0, DEADLINE, 4);
+    }
+
+    function testConstructorAcceptsSupportedTeamCounts() public {
+        assertEq(tournament.maxTeams(), 4);
+        Tournament eight = new Tournament(organizer, trophy, FEE, DEADLINE, 8);
+        assertEq(eight.maxTeams(), 8);
+        Tournament sixteen = new Tournament(organizer, trophy, FEE, DEADLINE, 16);
+        assertEq(sixteen.maxTeams(), 16);
+    }
+
+    function testConstructorRejectsInvalidTeamCounts() public {
+        vm.expectRevert(Tournament.InvalidTeamCount.selector);
+        new Tournament(organizer, trophy, FEE, DEADLINE, 3);
+        vm.expectRevert(Tournament.InvalidTeamCount.selector);
+        new Tournament(organizer, trophy, FEE, DEADLINE, 5);
+        vm.expectRevert(Tournament.InvalidTeamCount.selector);
+        new Tournament(organizer, trophy, FEE, DEADLINE, 32);
     }
 
     function testConstructorRejectsCurrentOrPastDeadline() public {
         vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
-        new Tournament(organizer, trophy, FEE, 1 days);
+        new Tournament(organizer, trophy, FEE, 1 days, 4);
 
         vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
-        new Tournament(organizer, trophy, FEE, 1 days - 1);
+        new Tournament(organizer, trophy, FEE, 1 days - 1, 4);
     }
 
     function testRegisterStoresCaptainNameAndFee() public {
@@ -126,6 +143,22 @@ contract TournamentTest is Test {
         assertEq(teams[3], dan);
         assertEq(tournament.prizePool(), 4 * FEE);
         assertEq(address(tournament).balance, 4 * FEE);
+    }
+
+    function testEightTeamTournamentStartsOnlyOnEighthRegistration() public {
+        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, 8);
+        for (uint256 i = 1; i <= 7; i++) {
+            string memory name = vm.toString(i);
+            _register(makeAddr(name), name);
+        }
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
+
+        _register(alice, "Falcons");
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+
+        vm.expectRevert(Tournament.RegistrationClosed.selector);
+        _register(bob, "Bears");
+        assertEq(tournament.getTeams().length, 8);
     }
 
     function _register(address captain, string memory name) private {
