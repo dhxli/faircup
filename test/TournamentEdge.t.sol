@@ -68,4 +68,40 @@ contract TournamentEdgeTest is Test {
         Tournament tournament = _create(4);
         assertEq(tournament.teamNames(alice), "");
     }
+
+    function testSixteenTeamTournamentStartsOnlyOnLastRegistration() public {
+        Tournament tournament = _create(16);
+        for (uint256 i = 0; i < 15; i++) {
+            _register(tournament, makeAddr(vm.toString(i)), vm.toString(i));
+        }
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
+
+        _register(tournament, alice, "Falcons");
+
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+        assertEq(tournament.getTeams().length, 16);
+        assertEq(tournament.prizePool(), 16 * FEE);
+    }
+
+    function testTeamsKeepRegistrationOrderInEightTeamTournament() public {
+        Tournament tournament = _create(8);
+        address[] memory captains = new address[](8);
+        for (uint256 i = 0; i < 8; i++) {
+            captains[i] = makeAddr(vm.toString(i));
+            _register(tournament, captains[i], "team");
+        }
+        address[] memory teams = tournament.getTeams();
+        for (uint256 i = 0; i < 8; i++) {
+            assertEq(teams[i], captains[i]);
+        }
+    }
+
+    function testSameCaptainCanRegisterInDifferentTournaments() public {
+        Tournament first = _create(4);
+        Tournament second = _create(8);
+        _register(first, alice, "Falcons");
+        _register(second, alice, "Falcons");
+        assertEq(first.getTeams().length, 1);
+        assertEq(second.getTeams().length, 1);
+    }
 }
