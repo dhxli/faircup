@@ -43,4 +43,29 @@ contract TournamentEdgeTest is Test {
         vm.expectRevert(Tournament.InvalidTeamCount.selector);
         _create(count);
     }
+
+    function testFuzzRegisterRejectsWrongFee(uint256 value) public {
+        vm.assume(value != FEE);
+        Tournament tournament = _create(4);
+        vm.deal(alice, value);
+        vm.prank(alice);
+        vm.expectRevert(Tournament.IncorrectEntryFee.selector);
+        tournament.register{value: value}("Falcons");
+    }
+
+    function testFuzzPrizePoolGrowsWithEachRegistration(uint8 count) public {
+        count = uint8(bound(count, 1, 15));
+        Tournament tournament = _create(16);
+        for (uint256 i = 0; i < count; i++) {
+            _register(tournament, makeAddr(vm.toString(i)), "team");
+        }
+        assertEq(tournament.prizePool(), uint256(count) * FEE);
+        assertEq(address(tournament).balance, uint256(count) * FEE);
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
+    }
+
+    function testTeamNameOfUnregisteredAddressIsEmpty() public {
+        Tournament tournament = _create(4);
+        assertEq(tournament.teamNames(alice), "");
+    }
 }
