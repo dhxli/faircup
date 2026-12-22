@@ -70,4 +70,23 @@ contract TrophyNFTTest is Test {
         vm.expectRevert();
         trophy.tokenURI(0);
     }
+
+    function testFuzzNonMinterCannotMint(address caller) public {
+        vm.assume(!trophy.isMinter(caller));
+
+        vm.prank(caller);
+        vm.expectRevert(TrophyNFT.NotMinter.selector);
+        trophy.mint(recipient);
+    }
+
+    function testFuzzTokenIdsAreSequential(uint8 count) public {
+        vm.assume(count > 0 && count <= 20);
+
+        for (uint256 i = 0; i < count; i++) {
+            vm.prank(minter);
+            uint256 tokenId = trophy.mint(recipient);
+
+            assertEq(tokenId, i);
+        }
+    }
 }
