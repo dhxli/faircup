@@ -96,4 +96,13 @@ contract TournamentFactoryTest is Test {
 
         factory.createTournament(FEE, DEADLINE, 5);
     }
+
+    function testFuzzRejectsInvalidTeamCount(uint8 maxTeams) public {
+        vm.assume(maxTeams != 4);
+        vm.assume(maxTeams != 8);
+        vm.assume(maxTeams != 16);
+
+        vm.expectRevert(Tournament.InvalidTeamCount.selector);
+        factory.createTournament(FEE, DEADLINE, maxTeams);
+    }
 }
