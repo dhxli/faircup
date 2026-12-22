@@ -1,4 +1,5 @@
 import WalletConnect from "./WalletConnect";
+import TournamentList from "./TournamentList";
 import TournamentPage from "./TournamentPage";
 
 function App() {
@@ -6,6 +7,7 @@ function App() {
     <div>
       <h1>FairCup</h1>
       <WalletConnect />
+      <TournamentList />
       <TournamentPage />
     </div>
   );
