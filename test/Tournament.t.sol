@@ -2,6 +2,7 @@
 pragma solidity 0.8.26;
 
 import {Test} from "forge-std/Test.sol";
+import {Errors} from "@openzeppelin/contracts/utils/Errors.sol";
 import {Tournament} from "../src/Tournament.sol";
 import {TournamentFactory} from "../src/TournamentFactory.sol";
 
@@ -323,6 +324,19 @@ contract TournamentTest is Test {
         assertEq(address(tournament).balance, 2.8 ether);
     }
 
+    function testPrizeCanBeClaimedAfterFailedTransfer() public {
+        address[] memory teams = _finishTournament();
+        vm.mockCallRevert(teams[0], bytes(""), "");
+        vm.prank(teams[0]);
+        vm.expectRevert(Errors.FailedCall.selector);
+        tournament.claimPrize();
+
+        vm.clearMockedCalls();
+        vm.prank(teams[0]);
+        tournament.claimPrize();
+        assertEq(teams[0].balance, 2.8 ether);
+    }
+
     function testOrganizerCancelsDuringRegistration() public {
         _register(alice, "Falcons");
         vm.expectEmit(true, false, false, false, address(tournament));
@@ -419,6 +433,21 @@ contract TournamentTest is Test {
         tournament.withdrawRefund();
         vm.stopPrank();
         assertEq(address(tournament).balance, FEE);
+    }
+
+    function testAllTeamsCanWithdrawAfterTimeout() public {
+        address[] memory teams = _startTournament(4);
+        vm.prank(organizer);
+        tournament.reportResult(0, teams[0]);
+        vm.warp(DEADLINE + 14 days);
+        tournament.cancel();
+
+        for (uint256 i = 0; i < teams.length; i++) {
+            vm.prank(teams[i]);
+            tournament.withdrawRefund();
+            assertEq(teams[i].balance, FEE);
+        }
+        assertEq(address(tournament).balance, 0);
     }
 
     function _finishTournament() private returns (address[] memory) {
