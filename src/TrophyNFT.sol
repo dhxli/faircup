@@ -3,6 +3,8 @@ pragma solidity 0.8.26;
 
 import "@openzeppelin/contracts/token/ERC721/ERC721.sol";
 import "@openzeppelin/contracts/access/Ownable.sol";
+import {Base64} from "@openzeppelin/contracts/utils/Base64.sol";
+import {Strings} from "@openzeppelin/contracts/utils/Strings.sol";
 
 contract TrophyNFT is ERC721, Ownable {
     mapping(address => bool) public isMinter;
@@ -27,5 +29,19 @@ contract TrophyNFT is ERC721, Ownable {
         nextTokenId++;
 
         _safeMint(to, tokenId);
+    }
+
+    function tokenURI(uint256 tokenId) public view override returns (string memory) {
+        _requireOwned(tokenId);
+
+        string memory json = string(
+            abi.encodePacked(
+                '{"name":"FairCup Trophy #',
+                Strings.toString(tokenId),
+                '","description":"Awarded to the winner of a FairCup tournament."}'
+            )
+        );
+
+        return string(abi.encodePacked("data:application/json;base64,", Base64.encode(bytes(json))));
     }
 }
