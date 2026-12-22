@@ -323,6 +323,55 @@ contract TournamentTest is Test {
         assertEq(address(tournament).balance, 2.8 ether);
     }
 
+    function testOrganizerCancelsDuringRegistration() public {
+        _register(alice, "Falcons");
+        vm.expectEmit(true, false, false, false, address(tournament));
+        emit Tournament.TournamentCancelled(organizer);
+        vm.prank(organizer);
+        tournament.cancel();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
+
+        vm.expectRevert(Tournament.RegistrationClosed.selector);
+        _register(bob, "Bears");
+    }
+
+    function testAnyoneCanCancelAtRegistrationDeadline() public {
+        vm.warp(DEADLINE - 1);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+
+        vm.warp(DEADLINE);
+        tournament.cancel();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
+    }
+
+    function testActiveTournamentCanOnlyBeCancelledAfterTimeout() public {
+        _startTournament(4);
+        vm.warp(DEADLINE + 14 days - 1);
+        vm.prank(organizer);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+
+        vm.warp(DEADLINE + 14 days);
+        tournament.cancel();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
+    }
+
+    function testFinishedTournamentCannotBeCancelledAfterTimeout() public {
+        _finishTournament();
+        vm.warp(DEADLINE + 15 days);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+    }
+
+    function testCannotCancelTwice() public {
+        vm.prank(organizer);
+        tournament.cancel();
+        vm.warp(DEADLINE + 15 days);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+    }
+
     function _finishTournament() private returns (address[] memory) {
         address[] memory teams = _startTournament(4);
         vm.startPrank(organizer);

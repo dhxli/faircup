@@ -37,12 +37,14 @@ contract Tournament is ReentrancyGuard {
     error NotFinalist();
     error PrizeAlreadyClaimed();
     error TransferFailed();
+    error CannotCancel();
 
     event TeamRegistered(address indexed captain, string teamName);
     event TournamentStarted();
     event ResultReported(uint8 matchId, address winner);
     event TournamentFinished(address champion, address runnerUp);
     event PrizeClaimed(address indexed to, uint256 amount);
+    event TournamentCancelled(address indexed by);
 
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
@@ -147,6 +149,16 @@ contract Tournament is ReentrancyGuard {
         prizeClaimed[msg.sender] = true;
         emit PrizeClaimed(msg.sender, amount);
         _sendETH(amount);
+    }
+
+    function cancel() external {
+        bool canCancelRegistration =
+            state == State.Registration && (msg.sender == organizer || block.timestamp >= registrationDeadline);
+        bool timedOut = state == State.Active && block.timestamp >= uint256(registrationDeadline) + 14 days;
+        if (!canCancelRegistration && !timedOut) revert CannotCancel();
+
+        state = State.Cancelled;
+        emit TournamentCancelled(msg.sender);
     }
 
     function _sendETH(uint256 amount) private {
