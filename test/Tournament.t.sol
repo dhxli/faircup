@@ -372,6 +372,55 @@ contract TournamentTest is Test {
         tournament.cancel();
     }
 
+    function testCaptainsWithdrawTheirOwnFees() public {
+        _register(alice, "Falcons");
+        _register(bob, "Bears");
+        vm.prank(organizer);
+        tournament.cancel();
+
+        vm.expectEmit(true, false, false, true, address(tournament));
+        emit Tournament.RefundWithdrawn(alice, FEE);
+        vm.prank(alice);
+        tournament.withdrawRefund();
+        assertEq(alice.balance, FEE);
+        assertEq(address(tournament).balance, FEE);
+
+        vm.prank(bob);
+        tournament.withdrawRefund();
+        assertEq(bob.balance, FEE);
+        assertEq(address(tournament).balance, 0);
+    }
+
+    function testRefundRejectsBeforeCancellation() public {
+        _register(alice, "Falcons");
+        vm.prank(alice);
+        vm.expectRevert(Tournament.TournamentNotCancelled.selector);
+        tournament.withdrawRefund();
+    }
+
+    function testRefundRejectsUnregisteredAddress() public {
+        _register(alice, "Falcons");
+        vm.warp(DEADLINE);
+        tournament.cancel();
+        vm.prank(bob);
+        vm.expectRevert(Tournament.NoRefundAvailable.selector);
+        tournament.withdrawRefund();
+    }
+
+    function testRefundRejectsSecondWithdrawal() public {
+        _register(alice, "Falcons");
+        _register(bob, "Bears");
+        vm.warp(DEADLINE);
+        tournament.cancel();
+
+        vm.startPrank(alice);
+        tournament.withdrawRefund();
+        vm.expectRevert(Tournament.NoRefundAvailable.selector);
+        tournament.withdrawRefund();
+        vm.stopPrank();
+        assertEq(address(tournament).balance, FEE);
+    }
+
     function _finishTournament() private returns (address[] memory) {
         address[] memory teams = _startTournament(4);
         vm.startPrank(organizer);

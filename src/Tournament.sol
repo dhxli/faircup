@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.26;
 
+import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
 import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
@@ -36,8 +37,9 @@ contract Tournament is ReentrancyGuard {
     error TournamentNotFinished();
     error NotFinalist();
     error PrizeAlreadyClaimed();
-    error TransferFailed();
     error CannotCancel();
+    error TournamentNotCancelled();
+    error NoRefundAvailable();
 
     event TeamRegistered(address indexed captain, string teamName);
     event TournamentStarted();
@@ -45,6 +47,7 @@ contract Tournament is ReentrancyGuard {
     event TournamentFinished(address champion, address runnerUp);
     event PrizeClaimed(address indexed to, uint256 amount);
     event TournamentCancelled(address indexed by);
+    event RefundWithdrawn(address indexed to, uint256 amount);
 
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
@@ -148,7 +151,7 @@ contract Tournament is ReentrancyGuard {
         uint256 amount = msg.sender == champion ? championPrize : prizePool - championPrize;
         prizeClaimed[msg.sender] = true;
         emit PrizeClaimed(msg.sender, amount);
-        _sendETH(amount);
+        Address.sendValue(payable(msg.sender), amount);
     }
 
     function cancel() external {
@@ -161,8 +164,12 @@ contract Tournament is ReentrancyGuard {
         emit TournamentCancelled(msg.sender);
     }
 
-    function _sendETH(uint256 amount) private {
-        (bool success,) = msg.sender.call{value: amount}("");
-        if (!success) revert TransferFailed();
+    function withdrawRefund() external nonReentrant {
+        if (state != State.Cancelled) revert TournamentNotCancelled();
+        if (!registered[msg.sender]) revert NoRefundAvailable();
+
+        registered[msg.sender] = false;
+        emit RefundWithdrawn(msg.sender, entryFee);
+        Address.sendValue(payable(msg.sender), entryFee);
     }
 }
