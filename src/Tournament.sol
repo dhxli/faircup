@@ -101,7 +101,7 @@ contract Tournament is ReentrancyGuard {
         return (game.teamA, game.teamB, game.winner);
     }
 
-    function reportResult(uint8 matchId, address winner) external {
+    function reportResult(uint8 matchId, address winner) external nonReentrant {
         if (msg.sender != organizer) revert NotOrganizer();
         if (state != State.Active) revert TournamentNotActive();
 
@@ -118,6 +118,7 @@ contract Tournament is ReentrancyGuard {
             champion = winner;
             runnerUp = winner == game.teamA ? game.teamB : game.teamA;
             emit TournamentFinished(champion, runnerUp);
+            trophy.mint(champion);
             return;
         }
 

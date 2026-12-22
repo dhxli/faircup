@@ -3,12 +3,14 @@ pragma solidity 0.8.26;
 
 import {Test} from "forge-std/Test.sol";
 import {Tournament} from "../src/Tournament.sol";
+import {TournamentFactory} from "../src/TournamentFactory.sol";
 
 contract TournamentTest is Test {
     uint256 private constant FEE = 1 ether;
     uint64 private constant DEADLINE = 2 days;
 
     Tournament private tournament;
+    TournamentFactory private factory;
     address private organizer = makeAddr("organizer");
     address private trophy = makeAddr("trophy");
     address private alice = makeAddr("alice");
@@ -184,6 +186,9 @@ contract TournamentTest is Test {
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
         assertEq(tournament.champion(), teams[3]);
         assertEq(tournament.runnerUp(), teams[0]);
+        assertEq(factory.trophy().ownerOf(0), teams[3]);
+        assertEq(factory.trophy().balanceOf(teams[3]), 1);
+        assertEq(factory.trophy().balanceOf(teams[0]), 0);
     }
 
     function testEightTeamTournamentFinishes() public {
@@ -281,7 +286,9 @@ contract TournamentTest is Test {
     }
 
     function _startTournament(uint8 size) private returns (address[] memory) {
-        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, size);
+        factory = new TournamentFactory();
+        vm.prank(organizer);
+        tournament = Tournament(factory.createTournament(FEE, DEADLINE, size));
         for (uint256 i = 1; i <= size; i++) {
             string memory name = vm.toString(i);
             _register(makeAddr(name), name);
