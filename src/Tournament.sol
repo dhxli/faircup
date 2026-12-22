@@ -2,6 +2,7 @@
 pragma solidity 0.8.26;
 
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface ITrophyNFT {
     function mint(address to) external returns (uint256);
@@ -32,11 +33,16 @@ contract Tournament is ReentrancyGuard {
     error MatchNotReady();
     error ResultAlreadyReported();
     error InvalidWinner();
+    error TournamentNotFinished();
+    error NotFinalist();
+    error PrizeAlreadyClaimed();
+    error TransferFailed();
 
     event TeamRegistered(address indexed captain, string teamName);
     event TournamentStarted();
     event ResultReported(uint8 matchId, address winner);
     event TournamentFinished(address champion, address runnerUp);
+    event PrizeClaimed(address indexed to, uint256 amount);
 
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
@@ -53,6 +59,7 @@ contract Tournament is ReentrancyGuard {
     Match[] private matches;
     mapping(address => string) public teamNames;
     mapping(address => bool) private registered;
+    mapping(address => bool) private prizeClaimed;
 
     constructor(address organizer_, address trophy_, uint256 entryFee_, uint64 registrationDeadline_, uint8 maxTeams_) {
         if (entryFee_ == 0) revert ZeroEntryFee();
@@ -128,5 +135,22 @@ contract Tournament is ReentrancyGuard {
         } else {
             nextMatch.teamB = winner;
         }
+    }
+
+    function claimPrize() external nonReentrant {
+        if (state != State.Finished) revert TournamentNotFinished();
+        if (msg.sender != champion && msg.sender != runnerUp) revert NotFinalist();
+        if (prizeClaimed[msg.sender]) revert PrizeAlreadyClaimed();
+
+        uint256 championPrize = Math.mulDiv(prizePool, 70, 100);
+        uint256 amount = msg.sender == champion ? championPrize : prizePool - championPrize;
+        prizeClaimed[msg.sender] = true;
+        emit PrizeClaimed(msg.sender, amount);
+        _sendETH(amount);
+    }
+
+    function _sendETH(uint256 amount) private {
+        (bool success,) = msg.sender.call{value: amount}("");
+        if (!success) revert TransferFailed();
     }
 }
