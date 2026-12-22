@@ -50,4 +50,24 @@ contract TrophyNFTTest is Test {
 
         trophy.setMinter(address(4), true);
     }
+
+    function testTokenURI() public {
+        vm.prank(minter);
+        uint256 tokenId = trophy.mint(recipient);
+
+        string memory uri = trophy.tokenURI(tokenId);
+        bytes memory uriBytes = bytes(uri);
+        bytes memory prefix = bytes("data:application/json;base64,");
+
+        assertTrue(uriBytes.length > prefix.length);
+
+        for (uint256 i = 0; i < prefix.length; i++) {
+            assertEq(uint8(uriBytes[i]), uint8(prefix[i]));
+        }
+    }
+
+    function testTokenURIForNonexistentTokenReverts() public {
+        vm.expectRevert();
+        trophy.tokenURI(0);
+    }
 }
