@@ -19,6 +19,9 @@ export default function TournamentPage() {
       const entryFee = await contract.entryFee();
       const deadline = await contract.registrationDeadline();
       const prizePool = await contract.prizePool();
+      const maxTeams = await contract.maxTeams();
+      const champion = await contract.champion();
+      const runnerUp = await contract.runnerUp();
       const teamAddresses = await contract.getTeams();
       const teams = [];
       for (const teamAddress of teamAddresses) {
@@ -30,6 +33,9 @@ export default function TournamentPage() {
         entryFee: entryFee,
         deadline: Number(deadline),
         prizePool: prizePool,
+        maxTeams: Number(maxTeams),
+        champion: champion,
+        runnerUp: runnerUp,
         teams: teams,
       });
     } catch (e) {
@@ -70,7 +76,13 @@ export default function TournamentPage() {
           <p>Взнос: {formatEther(tournament.entryFee)} ETH</p>
           <p>Регистрация до: {new Date(tournament.deadline * 1000).toLocaleString()}</p>
           <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
-          <p>Команды ({tournament.teams.length} из 4):</p>
+          {tournament.state === 2 && (
+            <div>
+              <p>Победитель: {tournament.champion}</p>
+              <p>Финалист: {tournament.runnerUp}</p>
+            </div>
+          )}
+          <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
           <ul>
             {tournament.teams.map((team) => (
               <li key={team.address}>
