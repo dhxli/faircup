@@ -15,15 +15,28 @@ contract Tournament is ReentrancyGuard {
         Cancelled
     }
 
+    struct Match {
+        address teamA;
+        address teamB;
+        address winner;
+    }
+
     error ZeroEntryFee();
     error InvalidRegistrationDeadline();
     error InvalidTeamCount();
     error RegistrationClosed();
     error IncorrectEntryFee();
     error AlreadyRegistered();
+    error NotOrganizer();
+    error TournamentNotActive();
+    error MatchNotReady();
+    error ResultAlreadyReported();
+    error InvalidWinner();
 
     event TeamRegistered(address indexed captain, string teamName);
     event TournamentStarted();
+    event ResultReported(uint8 matchId, address winner);
+    event TournamentFinished(address champion, address runnerUp);
 
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
@@ -37,6 +50,7 @@ contract Tournament is ReentrancyGuard {
     address public runnerUp;
 
     address[] private teams;
+    Match[] private matches;
     mapping(address => string) public teamNames;
     mapping(address => bool) private registered;
 
@@ -51,6 +65,10 @@ contract Tournament is ReentrancyGuard {
         registrationDeadline = registrationDeadline_;
         maxTeams = maxTeams_;
         state = State.Registration;
+
+        for (uint256 i = 0; i < maxTeams_ - 1; i++) {
+            matches.push();
+        }
     }
 
     function register(string calldata teamName) external payable nonReentrant {
@@ -65,6 +83,10 @@ contract Tournament is ReentrancyGuard {
         emit TeamRegistered(msg.sender, teamName);
 
         if (teams.length == maxTeams) {
+            for (uint256 i = 0; i < maxTeams / 2; i++) {
+                matches[i].teamA = teams[2 * i];
+                matches[i].teamB = teams[2 * i + 1];
+            }
             state = State.Active;
             emit TournamentStarted();
         }
@@ -72,5 +94,38 @@ contract Tournament is ReentrancyGuard {
 
     function getTeams() external view returns (address[] memory) {
         return teams;
+    }
+
+    function getMatch(uint8 matchId) external view returns (address teamA, address teamB, address winner) {
+        Match storage game = matches[matchId];
+        return (game.teamA, game.teamB, game.winner);
+    }
+
+    function reportResult(uint8 matchId, address winner) external {
+        if (msg.sender != organizer) revert NotOrganizer();
+        if (state != State.Active) revert TournamentNotActive();
+
+        Match storage game = matches[matchId];
+        if (game.teamA == address(0) || game.teamB == address(0)) revert MatchNotReady();
+        if (game.winner != address(0)) revert ResultAlreadyReported();
+        if (winner != game.teamA && winner != game.teamB) revert InvalidWinner();
+
+        game.winner = winner;
+        emit ResultReported(matchId, winner);
+
+        if (matchId == maxTeams - 2) {
+            state = State.Finished;
+            champion = winner;
+            runnerUp = winner == game.teamA ? game.teamB : game.teamA;
+            emit TournamentFinished(champion, runnerUp);
+            return;
+        }
+
+        Match storage nextMatch = matches[maxTeams / 2 + matchId / 2];
+        if (matchId % 2 == 0) {
+            nextMatch.teamA = winner;
+        } else {
+            nextMatch.teamB = winner;
+        }
     }
 }
