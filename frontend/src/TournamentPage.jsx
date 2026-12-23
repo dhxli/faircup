@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { BrowserProvider, Contract, formatEther } from "ethers";
 import abi from "./abi/Tournament.json";
 import Bracket from "./Bracket";
+import Prize from "./Prize";
 
 const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
 
@@ -87,6 +88,7 @@ export default function TournamentPage({ initialAddress }) {
               <p>Финалист: {tournament.runnerUp}</p>
             </div>
           )}
+            {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
           <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
           <ul>
             {tournament.teams.map((team) => (
