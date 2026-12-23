@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { BrowserProvider, Contract, formatEther } from "ethers";
 import abi from "./abi/Tournament.json";
+import Bracket from "./Bracket";
 
 const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
 
@@ -94,6 +95,9 @@ export default function TournamentPage({ initialAddress }) {
               </li>
             ))}
           </ul>
+          {(tournament.state === 1 || tournament.state === 2) && (
+            <Bracket address={address} tournament={tournament} onReport={load} />
+          )}
           {tournament.state === 0 && (
             <div>
               <input
