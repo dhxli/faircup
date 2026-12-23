@@ -41,7 +41,7 @@ export default function Bracket({ address, tournament, onReport }) {
       await tx.wait();
       await onReport();
     } catch (e) {
-      setError("Не удалось внести результат: " + (e.shortMessage || e.message));
+      setError(e.code === "ACTION_REJECTED" ? "Вы отклонили транзакцию" : "Не удалось внести результат: " + (e.shortMessage || e.message));
     }
   }
 

@@ -57,7 +57,7 @@ export default function TournamentPage({ initialAddress }) {
       setTeamName("");
       await load();
     } catch (e) {
-      setError("Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
+      setError(e.code === "ACTION_REJECTED" ? "Вы отклонили транзакцию" : "Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
     }
   }
 
@@ -88,7 +88,7 @@ export default function TournamentPage({ initialAddress }) {
               <p>Финалист: {tournament.runnerUp}</p>
             </div>
           )}
-            {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
+          {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
           <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
           <ul>
             {tournament.teams.map((team) => (

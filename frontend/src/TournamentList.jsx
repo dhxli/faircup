@@ -51,7 +51,7 @@ export default function TournamentList({ onSelect }) {
       await tx.wait();
       await load();
     } catch (e) {
-      setError("Не удалось создать турнир: " + (e.shortMessage || e.message));
+      setError(e.code === "ACTION_REJECTED" ? "Вы отклонили транзакцию" : "Не удалось создать турнир: " + (e.shortMessage || e.message));
     }
   }
 
