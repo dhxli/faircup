@@ -337,6 +337,165 @@ contract TournamentTest is Test {
         assertEq(teams[0].balance, 2.8 ether);
     }
 
+    function testSponsorIncreasesPrizePoolDuringRegistration() public {
+        address sponsor = makeAddr("sponsor");
+        vm.deal(sponsor, 1 ether);
+
+        vm.prank(sponsor);
+        tournament.sponsor{value: 1 ether}();
+
+        assertEq(tournament.prizePool(), 1 ether);
+        assertEq(tournament.sponsorships(sponsor), 1 ether);
+    }
+
+    function testSponsorIncreasesPrizePoolDuringActive() public {
+        _startTournament(4);
+
+        address sponsor = makeAddr("activeSponsor");
+        vm.deal(sponsor, 1 ether);
+
+        vm.prank(sponsor);
+        tournament.sponsor{value: 1 ether}();
+
+        assertEq(tournament.prizePool(), 5 ether);
+        assertEq(tournament.sponsorships(sponsor), 1 ether);
+    }
+
+    function testSponsorRejectsZeroAmount() public {
+        address sponsor = makeAddr("sponsor");
+
+        vm.prank(sponsor);
+        vm.expectRevert(Tournament.ZeroSponsorshipAmount.selector);
+        tournament.sponsor();
+
+        assertEq(tournament.prizePool(), 0);
+    }
+
+    function testSponsorRevertsAfterFinished() public {
+        _finishTournament();
+
+        address sponsor = makeAddr("sponsor");
+        vm.deal(sponsor, 1 ether);
+
+        vm.prank(sponsor);
+        vm.expectRevert(Tournament.SponsorshipClosed.selector);
+        tournament.sponsor{value: 1 ether}();
+    }
+
+    function testSponsorRevertsAfterCancelled() public {
+        vm.prank(organizer);
+        tournament.cancel();
+
+        address sponsor = makeAddr("sponsor");
+        vm.deal(sponsor, 1 ether);
+
+        vm.prank(sponsor);
+        vm.expectRevert(Tournament.SponsorshipClosed.selector);
+        tournament.sponsor{value: 1 ether}();
+    }
+
+    function testSponsorshipIncreasesChampionPrize() public {
+        address[] memory teams = _startTournament(4);
+
+        address sponsor = makeAddr("sponsor");
+        vm.deal(sponsor, 1 ether);
+
+        vm.prank(sponsor);
+        tournament.sponsor{value: 1 ether}();
+
+        vm.startPrank(organizer);
+        tournament.reportResult(0, teams[0]);
+        tournament.reportResult(1, teams[2]);
+        tournament.reportResult(2, teams[0]);
+        vm.stopPrank();
+
+        vm.prank(teams[0]);
+        tournament.claimPrize();
+
+        assertEq(teams[0].balance, 3.5 ether);
+    }
+
+    function testSponsorCanRefundAfterCancellation() public {
+        address sponsor = makeAddr("sponsor");
+        vm.deal(sponsor, 1 ether);
+
+        vm.prank(sponsor);
+        tournament.sponsor{value: 1 ether}();
+
+        vm.prank(organizer);
+        tournament.cancel();
+
+        vm.prank(sponsor);
+        tournament.withdrawRefund();
+
+        assertEq(sponsor.balance, 1 ether);
+        assertEq(address(tournament).balance, 0);
+    }
+
+    function testCaptainCanRefundEntryFeeAndSponsorship() public {
+        address captain = makeAddr("captain");
+        _register(captain, "Captain Team");
+
+        vm.deal(captain, 2 ether);
+
+        vm.prank(captain);
+        tournament.sponsor{value: 1 ether}();
+
+        vm.prank(organizer);
+        tournament.cancel();
+
+        vm.prank(captain);
+        tournament.withdrawRefund();
+
+        assertEq(captain.balance, 3 ether);
+        assertEq(address(tournament).balance, 0);
+    }
+
+    function testFuzzPrizePayoutsDoNotExceedPrizePool(uint256 sponsorAmount) public {
+        vm.assume(sponsorAmount > 0 && sponsorAmount <= 100 ether);
+
+        address[] memory teams = _startTournament(4);
+
+        address sponsor = makeAddr("sponsor");
+        vm.deal(sponsor, sponsorAmount);
+
+        vm.prank(sponsor);
+        tournament.sponsor{value: sponsorAmount}();
+
+        vm.startPrank(organizer);
+        tournament.reportResult(0, teams[0]);
+        tournament.reportResult(1, teams[2]);
+        tournament.reportResult(2, teams[0]);
+        vm.stopPrank();
+
+        vm.prank(teams[0]);
+        tournament.claimPrize();
+
+        vm.prank(teams[2]);
+        tournament.claimPrize();
+
+        uint256 totalPayout = teams[0].balance + teams[2].balance;
+        assertLe(totalPayout, tournament.prizePool());
+    }
+
+    function testSponsorCannotRefundTwice() public {
+        address sponsor = makeAddr("sponsor");
+        vm.deal(sponsor, 1 ether);
+
+        vm.prank(sponsor);
+        tournament.sponsor{value: 1 ether}();
+
+        vm.prank(organizer);
+        tournament.cancel();
+
+        vm.prank(sponsor);
+        tournament.withdrawRefund();
+
+        vm.prank(sponsor);
+        vm.expectRevert(Tournament.NoRefundAvailable.selector);
+        tournament.withdrawRefund();
+    }
+
     function testOrganizerCancelsDuringRegistration() public {
         _register(alice, "Falcons");
         vm.expectEmit(true, false, false, false, address(tournament));

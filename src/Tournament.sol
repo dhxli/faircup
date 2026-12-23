@@ -40,6 +40,8 @@ contract Tournament is ReentrancyGuard {
     error CannotCancel();
     error TournamentNotCancelled();
     error NoRefundAvailable();
+    error ZeroSponsorshipAmount();
+    error SponsorshipClosed();
 
     event TeamRegistered(address indexed captain, string teamName);
     event TournamentStarted();
@@ -48,6 +50,7 @@ contract Tournament is ReentrancyGuard {
     event PrizeClaimed(address indexed to, uint256 amount);
     event TournamentCancelled(address indexed by);
     event RefundWithdrawn(address indexed to, uint256 amount);
+    event Sponsored(address indexed sponsor, uint256 amount);
 
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
@@ -65,6 +68,7 @@ contract Tournament is ReentrancyGuard {
     mapping(address => string) public teamNames;
     mapping(address => bool) private registered;
     mapping(address => bool) private prizeClaimed;
+    mapping(address => uint256) public sponsorships;
 
     constructor(address organizer_, address trophy_, uint256 entryFee_, uint64 registrationDeadline_, uint8 maxTeams_) {
         if (entryFee_ == 0) revert ZeroEntryFee();
@@ -102,6 +106,16 @@ contract Tournament is ReentrancyGuard {
             state = State.Active;
             emit TournamentStarted();
         }
+    }
+
+    function sponsor() external payable nonReentrant {
+        if (state != State.Registration && state != State.Active) revert SponsorshipClosed();
+        if (msg.value == 0) revert ZeroSponsorshipAmount();
+
+        sponsorships[msg.sender] += msg.value;
+        prizePool += msg.value;
+
+        emit Sponsored(msg.sender, msg.value);
     }
 
     function getTeams() external view returns (address[] memory) {
@@ -166,10 +180,19 @@ contract Tournament is ReentrancyGuard {
 
     function withdrawRefund() external nonReentrant {
         if (state != State.Cancelled) revert TournamentNotCancelled();
-        if (!registered[msg.sender]) revert NoRefundAvailable();
 
-        registered[msg.sender] = false;
-        emit RefundWithdrawn(msg.sender, entryFee);
-        Address.sendValue(payable(msg.sender), entryFee);
+        uint256 amount = sponsorships[msg.sender];
+
+        if (registered[msg.sender]) {
+            registered[msg.sender] = false;
+            amount += entryFee;
+        }
+
+        if (amount == 0) revert NoRefundAvailable();
+
+        sponsorships[msg.sender] = 0;
+
+        emit RefundWithdrawn(msg.sender, amount);
+        Address.sendValue(payable(msg.sender), amount);
     }
 }
