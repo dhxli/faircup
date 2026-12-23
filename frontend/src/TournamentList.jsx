@@ -6,7 +6,7 @@ import { FACTORY_ADDRESS } from "./config";
 
 const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
 
-export default function TournamentList() {
+export default function TournamentList({ onSelect }) {
   const [tournaments, setTournaments] = useState([]);
   const [fee, setFee] = useState("");
   const [deadline, setDeadline] = useState("");
@@ -72,8 +72,9 @@ export default function TournamentList() {
       <ul>
         {tournaments.map((item) => (
           <li key={item.address}>
-            {item.address}: {stateNames[item.state]}, взнос {formatEther(item.entryFee)} ETH,
-            команды {item.teamsCount} из {item.maxTeams}
+            <button onClick={() => onSelect(item.address)}>{item.address}</button>:{" "}
+            {stateNames[item.state]}, взнос {formatEther(item.entryFee)} ETH, команды{" "}
+            {item.teamsCount} из {item.maxTeams}
           </li>
         ))}
       </ul>
