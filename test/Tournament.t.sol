@@ -2,13 +2,16 @@
 pragma solidity 0.8.26;
 
 import {Test} from "forge-std/Test.sol";
+import {Errors} from "@openzeppelin/contracts/utils/Errors.sol";
 import {Tournament} from "../src/Tournament.sol";
+import {TournamentFactory} from "../src/TournamentFactory.sol";
 
 contract TournamentTest is Test {
     uint256 private constant FEE = 1 ether;
     uint64 private constant DEADLINE = 2 days;
 
     Tournament private tournament;
+    TournamentFactory private factory;
     address private organizer = makeAddr("organizer");
     address private trophy = makeAddr("trophy");
     address private alice = makeAddr("alice");
@@ -184,6 +187,9 @@ contract TournamentTest is Test {
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
         assertEq(tournament.champion(), teams[3]);
         assertEq(tournament.runnerUp(), teams[0]);
+        assertEq(factory.trophy().ownerOf(0), teams[3]);
+        assertEq(factory.trophy().balanceOf(teams[3]), 1);
+        assertEq(factory.trophy().balanceOf(teams[0]), 0);
     }
 
     function testEightTeamTournamentFinishes() public {
@@ -270,18 +276,194 @@ contract TournamentTest is Test {
     }
 
     function testReportResultRejectsAfterFinal() public {
+        address[] memory teams = _finishTournament();
+        vm.prank(organizer);
+        vm.expectRevert(Tournament.TournamentNotActive.selector);
+        tournament.reportResult(2, teams[2]);
+    }
+
+    function testFinalistsClaimPrizes() public {
+        address[] memory teams = _finishTournament();
+        assertEq(address(tournament).balance, 4 ether);
+
+        vm.expectEmit(true, false, false, true, address(tournament));
+        emit Tournament.PrizeClaimed(teams[0], 2.8 ether);
+        vm.prank(teams[0]);
+        tournament.claimPrize();
+        assertEq(teams[0].balance, 2.8 ether);
+
+        vm.expectEmit(true, false, false, true, address(tournament));
+        emit Tournament.PrizeClaimed(teams[2], 1.2 ether);
+        vm.prank(teams[2]);
+        tournament.claimPrize();
+        assertEq(teams[2].balance, 1.2 ether);
+        assertEq(address(tournament).balance, 0);
+    }
+
+    function testClaimPrizeRejectsBeforeFinal() public {
+        address[] memory teams = _startTournament(4);
+        vm.prank(teams[0]);
+        vm.expectRevert(Tournament.TournamentNotFinished.selector);
+        tournament.claimPrize();
+    }
+
+    function testClaimPrizeRejectsNonFinalist() public {
+        address[] memory teams = _finishTournament();
+        vm.prank(teams[1]);
+        vm.expectRevert(Tournament.NotFinalist.selector);
+        tournament.claimPrize();
+    }
+
+    function testClaimPrizeRejectsSecondClaim() public {
+        address[] memory teams = _finishTournament();
+        vm.startPrank(teams[2]);
+        tournament.claimPrize();
+        vm.expectRevert(Tournament.PrizeAlreadyClaimed.selector);
+        tournament.claimPrize();
+        vm.stopPrank();
+        assertEq(address(tournament).balance, 2.8 ether);
+    }
+
+    function testPrizeCanBeClaimedAfterFailedTransfer() public {
+        address[] memory teams = _finishTournament();
+        vm.mockCallRevert(teams[0], bytes(""), "");
+        vm.prank(teams[0]);
+        vm.expectRevert(Errors.FailedCall.selector);
+        tournament.claimPrize();
+
+        vm.clearMockedCalls();
+        vm.prank(teams[0]);
+        tournament.claimPrize();
+        assertEq(teams[0].balance, 2.8 ether);
+    }
+
+    function testOrganizerCancelsDuringRegistration() public {
+        _register(alice, "Falcons");
+        vm.expectEmit(true, false, false, false, address(tournament));
+        emit Tournament.TournamentCancelled(organizer);
+        vm.prank(organizer);
+        tournament.cancel();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
+
+        vm.expectRevert(Tournament.RegistrationClosed.selector);
+        _register(bob, "Bears");
+    }
+
+    function testAnyoneCanCancelAtRegistrationDeadline() public {
+        vm.warp(DEADLINE - 1);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+
+        vm.warp(DEADLINE);
+        tournament.cancel();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
+    }
+
+    function testActiveTournamentCanOnlyBeCancelledAfterTimeout() public {
+        _startTournament(4);
+        vm.warp(DEADLINE + 14 days - 1);
+        vm.prank(organizer);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+
+        vm.warp(DEADLINE + 14 days);
+        tournament.cancel();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
+    }
+
+    function testFinishedTournamentCannotBeCancelledAfterTimeout() public {
+        _finishTournament();
+        vm.warp(DEADLINE + 15 days);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+    }
+
+    function testCannotCancelTwice() public {
+        vm.prank(organizer);
+        tournament.cancel();
+        vm.warp(DEADLINE + 15 days);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+    }
+
+    function testCaptainsWithdrawTheirOwnFees() public {
+        _register(alice, "Falcons");
+        _register(bob, "Bears");
+        vm.prank(organizer);
+        tournament.cancel();
+
+        vm.expectEmit(true, false, false, true, address(tournament));
+        emit Tournament.RefundWithdrawn(alice, FEE);
+        vm.prank(alice);
+        tournament.withdrawRefund();
+        assertEq(alice.balance, FEE);
+        assertEq(address(tournament).balance, FEE);
+
+        vm.prank(bob);
+        tournament.withdrawRefund();
+        assertEq(bob.balance, FEE);
+        assertEq(address(tournament).balance, 0);
+    }
+
+    function testRefundRejectsBeforeCancellation() public {
+        _register(alice, "Falcons");
+        vm.prank(alice);
+        vm.expectRevert(Tournament.TournamentNotCancelled.selector);
+        tournament.withdrawRefund();
+    }
+
+    function testRefundRejectsUnregisteredAddress() public {
+        _register(alice, "Falcons");
+        vm.warp(DEADLINE);
+        tournament.cancel();
+        vm.prank(bob);
+        vm.expectRevert(Tournament.NoRefundAvailable.selector);
+        tournament.withdrawRefund();
+    }
+
+    function testRefundRejectsSecondWithdrawal() public {
+        _register(alice, "Falcons");
+        _register(bob, "Bears");
+        vm.warp(DEADLINE);
+        tournament.cancel();
+
+        vm.startPrank(alice);
+        tournament.withdrawRefund();
+        vm.expectRevert(Tournament.NoRefundAvailable.selector);
+        tournament.withdrawRefund();
+        vm.stopPrank();
+        assertEq(address(tournament).balance, FEE);
+    }
+
+    function testAllTeamsCanWithdrawAfterTimeout() public {
+        address[] memory teams = _startTournament(4);
+        vm.prank(organizer);
+        tournament.reportResult(0, teams[0]);
+        vm.warp(DEADLINE + 14 days);
+        tournament.cancel();
+
+        for (uint256 i = 0; i < teams.length; i++) {
+            vm.prank(teams[i]);
+            tournament.withdrawRefund();
+            assertEq(teams[i].balance, FEE);
+        }
+        assertEq(address(tournament).balance, 0);
+    }
+
+    function _finishTournament() private returns (address[] memory) {
         address[] memory teams = _startTournament(4);
         vm.startPrank(organizer);
         tournament.reportResult(0, teams[0]);
         tournament.reportResult(1, teams[2]);
         tournament.reportResult(2, teams[0]);
-        vm.expectRevert(Tournament.TournamentNotActive.selector);
-        tournament.reportResult(2, teams[2]);
         vm.stopPrank();
+        return teams;
     }
 
     function _startTournament(uint8 size) private returns (address[] memory) {
-        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, size);
+        factory = new TournamentFactory();
+        vm.prank(organizer);
+        tournament = Tournament(factory.createTournament(FEE, DEADLINE, size));
         for (uint256 i = 1; i <= size; i++) {
             string memory name = vm.toString(i);
             _register(makeAddr(name), name);

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.26;
 
+import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
+import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
 
 interface ITrophyNFT {
     function mint(address to) external returns (uint256);
@@ -32,11 +34,20 @@ contract Tournament is ReentrancyGuard {
     error MatchNotReady();
     error ResultAlreadyReported();
     error InvalidWinner();
+    error TournamentNotFinished();
+    error NotFinalist();
+    error PrizeAlreadyClaimed();
+    error CannotCancel();
+    error TournamentNotCancelled();
+    error NoRefundAvailable();
 
     event TeamRegistered(address indexed captain, string teamName);
     event TournamentStarted();
     event ResultReported(uint8 matchId, address winner);
     event TournamentFinished(address champion, address runnerUp);
+    event PrizeClaimed(address indexed to, uint256 amount);
+    event TournamentCancelled(address indexed by);
+    event RefundWithdrawn(address indexed to, uint256 amount);
 
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
@@ -53,6 +64,7 @@ contract Tournament is ReentrancyGuard {
     Match[] private matches;
     mapping(address => string) public teamNames;
     mapping(address => bool) private registered;
+    mapping(address => bool) private prizeClaimed;
 
     constructor(address organizer_, address trophy_, uint256 entryFee_, uint64 registrationDeadline_, uint8 maxTeams_) {
         if (entryFee_ == 0) revert ZeroEntryFee();
@@ -101,7 +113,7 @@ contract Tournament is ReentrancyGuard {
         return (game.teamA, game.teamB, game.winner);
     }
 
-    function reportResult(uint8 matchId, address winner) external {
+    function reportResult(uint8 matchId, address winner) external nonReentrant {
         if (msg.sender != organizer) revert NotOrganizer();
         if (state != State.Active) revert TournamentNotActive();
 
@@ -118,6 +130,7 @@ contract Tournament is ReentrancyGuard {
             champion = winner;
             runnerUp = winner == game.teamA ? game.teamB : game.teamA;
             emit TournamentFinished(champion, runnerUp);
+            trophy.mint(champion);
             return;
         }
 
@@ -127,5 +140,36 @@ contract Tournament is ReentrancyGuard {
         } else {
             nextMatch.teamB = winner;
         }
+    }
+
+    function claimPrize() external nonReentrant {
+        if (state != State.Finished) revert TournamentNotFinished();
+        if (msg.sender != champion && msg.sender != runnerUp) revert NotFinalist();
+        if (prizeClaimed[msg.sender]) revert PrizeAlreadyClaimed();
+
+        uint256 championPrize = Math.mulDiv(prizePool, 70, 100);
+        uint256 amount = msg.sender == champion ? championPrize : prizePool - championPrize;
+        prizeClaimed[msg.sender] = true;
+        emit PrizeClaimed(msg.sender, amount);
+        Address.sendValue(payable(msg.sender), amount);
+    }
+
+    function cancel() external {
+        bool canCancelRegistration =
+            state == State.Registration && (msg.sender == organizer || block.timestamp >= registrationDeadline);
+        bool timedOut = state == State.Active && block.timestamp >= uint256(registrationDeadline) + 14 days;
+        if (!canCancelRegistration && !timedOut) revert CannotCancel();
+
+        state = State.Cancelled;
+        emit TournamentCancelled(msg.sender);
+    }
+
+    function withdrawRefund() external nonReentrant {
+        if (state != State.Cancelled) revert TournamentNotCancelled();
+        if (!registered[msg.sender]) revert NoRefundAvailable();
+
+        registered[msg.sender] = false;
+        emit RefundWithdrawn(msg.sender, entryFee);
+        Address.sendValue(payable(msg.sender), entryFee);
     }
 }
