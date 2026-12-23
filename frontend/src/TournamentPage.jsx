@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { BrowserProvider, Contract, formatEther } from "ethers";
 import abi from "./abi/Tournament.json";
 
 const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
 
-export default function TournamentPage() {
-  const [address, setAddress] = useState("");
+export default function TournamentPage({ initialAddress }) {
+  const [address, setAddress] = useState(initialAddress);
   const [tournament, setTournament] = useState(null);
   const [teamName, setTeamName] = useState("");
   const [error, setError] = useState(null);
@@ -58,6 +58,10 @@ export default function TournamentPage() {
       setError("Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
     }
   }
+
+  useEffect(() => {
+    if (initialAddress) load();
+  }, []);
 
   return (
     <div>
