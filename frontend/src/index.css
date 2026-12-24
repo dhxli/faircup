@@ -211,3 +211,21 @@ th {
   width: 100%;
   margin-top: 8px;
 }
+
+.error,
+.success {
+  padding: 8px 12px;
+  border: 1px solid;
+  border-radius: 6px;
+  margin: 12px 0;
+}
+
+.error {
+  color: #ff9d96;
+  background: #3a2024;
+}
+
+.success {
+  color: var(--accent);
+  background: #17332a;
+}

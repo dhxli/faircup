@@ -76,7 +76,7 @@ export default function TournamentPage({ initialAddress }) {
         size={46}
       />
       <button onClick={load}>Загрузить</button>
-      {error && <p style={{ color: "red" }}>{error}</p>}
+      {error && <p className="error">{error}</p>}
       {tournament && (
         <div>
           <p>Состояние: {stateNames[tournament.state]}</p>

@@ -100,7 +100,7 @@ export default function Prize({ address, tournament }) {
         </tbody>
       </table>
       {canClaim && <button onClick={claim}>Забрать приз</button>}
-      {message && <p>{message}</p>}
+      {message && <p className={message === "Приз получен" ? "success" : "error"}>{message}</p>}
       <p>Кубков у победителя: {balance}</p>
       {trophies.map((item) => (
         <p key={item.id}>

@@ -84,7 +84,7 @@ export default function TournamentList({ onSelect }) {
       <div className="card">
         <h2>Список турниров</h2>
         <button onClick={load}>Обновить список</button>
-        {error && <p style={{ color: "red" }}>{error}</p>}
+        {error && <p className="error">{error}</p>}
         <ul>
           {tournaments.map((item) => (
             <li key={item.address}>
