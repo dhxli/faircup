@@ -2,12 +2,15 @@ import { useState, useEffect } from "react";
 import { BrowserProvider, Contract } from "ethers";
 import abi from "./abi/Tournament.json";
 import trophyAbi from "./abi/TrophyNFT.json";
+import shortAddress from "./shortAddress";
 
 export default function Prize({ address, tournament }) {
   const [account, setAccount] = useState("");
   const [trophies, setTrophies] = useState([]);
   const [balance, setBalance] = useState(0);
   const [message, setMessage] = useState(null);
+  const [championClaimed, setChampionClaimed] = useState(false);
+  const [runnerUpClaimed, setRunnerUpClaimed] = useState(false);
 
   async function load() {
     try {
@@ -15,6 +18,10 @@ export default function Prize({ address, tournament }) {
       const accounts = await provider.send("eth_accounts", []);
       setAccount(accounts.length > 0 ? accounts[0].toLowerCase() : "");
       const contract = new Contract(address, abi, provider);
+      const championEvents = await contract.queryFilter(contract.filters.PrizeClaimed(tournament.champion));
+      setChampionClaimed(championEvents.length > 0);
+      const runnerUpEvents = await contract.queryFilter(contract.filters.PrizeClaimed(tournament.runnerUp));
+      setRunnerUpClaimed(runnerUpEvents.length > 0);
       const trophy = new Contract(await contract.trophy(), trophyAbi, provider);
       setBalance(Number(await trophy.balanceOf(tournament.champion)));
       const events = await trophy.queryFilter(trophy.filters.Transfer(null, tournament.champion));
@@ -40,6 +47,7 @@ export default function Prize({ address, tournament }) {
       const tx = await contract.claimPrize();
       await tx.wait();
       setMessage("Приз получен");
+      await load();
     } catch (e) {
       if (e.code === "ACTION_REJECTED") {
         setMessage("Вы отклонили транзакцию");
@@ -51,17 +59,47 @@ export default function Prize({ address, tournament }) {
     }
   }
 
+  function teamName(teamAddress) {
+    const team = tournament.teams.find((item) => item.address === teamAddress);
+    return team ? team.name : "";
+  }
+
   useEffect(() => {
     load();
   }, [tournament]);
 
-  const isFinalist =
-    account === tournament.champion.toLowerCase() || account === tournament.runnerUp.toLowerCase();
+  const canClaim =
+    (account === tournament.champion.toLowerCase() && !championClaimed) ||
+    (account === tournament.runnerUp.toLowerCase() && !runnerUpClaimed);
 
   return (
     <div className="card">
       <h3>Приз</h3>
-      {isFinalist && <button onClick={claim}>Забрать приз</button>}
+      <table>
+        <thead>
+          <tr>
+            <th>Место</th>
+            <th>Команда</th>
+            <th>Адрес</th>
+            <th>Приз</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Победитель</td>
+            <td>{teamName(tournament.champion)}</td>
+            <td title={tournament.champion}>{shortAddress(tournament.champion)}</td>
+            <td className={championClaimed ? "winner" : ""}>{championClaimed ? "получен" : "не получен"}</td>
+          </tr>
+          <tr>
+            <td>Финалист</td>
+            <td>{teamName(tournament.runnerUp)}</td>
+            <td title={tournament.runnerUp}>{shortAddress(tournament.runnerUp)}</td>
+            <td className={runnerUpClaimed ? "winner" : ""}>{runnerUpClaimed ? "получен" : "не получен"}</td>
+          </tr>
+        </tbody>
+      </table>
+      {canClaim && <button onClick={claim}>Забрать приз</button>}
       {message && <p>{message}</p>}
       <p>Кубков у победителя: {balance}</p>
       {trophies.map((item) => (

@@ -83,12 +83,6 @@ export default function TournamentPage({ initialAddress }) {
           <p>Взнос: {formatEther(tournament.entryFee)} ETH</p>
           <p>Регистрация до: {new Date(tournament.deadline * 1000).toLocaleString()}</p>
           <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
-          {tournament.state === 2 && (
-            <div>
-              <p title={tournament.champion}>Победитель: {shortAddress(tournament.champion)}</p>
-              <p title={tournament.runnerUp}>Финалист: {shortAddress(tournament.runnerUp)}</p>
-            </div>
-          )}
           {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
           <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
           <table>
