@@ -91,13 +91,22 @@ export default function TournamentPage({ initialAddress }) {
           )}
           {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
           <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
-          <ul>
-            {tournament.teams.map((team) => (
-              <li key={team.address} title={team.address}>
-                {team.name} ({shortAddress(team.address)})
-              </li>
-            ))}
-          </ul>
+          <table>
+            <thead>
+              <tr>
+                <th>Название</th>
+                <th>Адрес</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tournament.teams.map((team) => (
+                <tr key={team.address}>
+                  <td>{team.name}</td>
+                  <td title={team.address}>{shortAddress(team.address)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
           {(tournament.state === 1 || tournament.state === 2) && (
             <Bracket address={address} tournament={tournament} onReport={load} />
           )}
