@@ -3,6 +3,7 @@ import { BrowserProvider, Contract, formatEther } from "ethers";
 import abi from "./abi/Tournament.json";
 import Bracket from "./Bracket";
 import Prize from "./Prize";
+import shortAddress from "./shortAddress";
 
 const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
 
@@ -84,16 +85,16 @@ export default function TournamentPage({ initialAddress }) {
           <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
           {tournament.state === 2 && (
             <div>
-              <p>Победитель: {tournament.champion}</p>
-              <p>Финалист: {tournament.runnerUp}</p>
+              <p title={tournament.champion}>Победитель: {shortAddress(tournament.champion)}</p>
+              <p title={tournament.runnerUp}>Финалист: {shortAddress(tournament.runnerUp)}</p>
             </div>
           )}
           {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
           <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
           <ul>
             {tournament.teams.map((team) => (
-              <li key={team.address}>
-                {team.name} ({team.address})
+              <li key={team.address} title={team.address}>
+                {team.name} ({shortAddress(team.address)})
               </li>
             ))}
           </ul>

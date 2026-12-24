@@ -3,8 +3,10 @@ import { BrowserProvider, Contract, formatEther, parseEther } from "ethers";
 import factoryAbi from "./abi/TournamentFactory.json";
 import tournamentAbi from "./abi/Tournament.json";
 import { FACTORY_ADDRESS } from "./config";
+import shortAddress from "./shortAddress";
 
 const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
+const stateClasses = ["registration", "active", "finished", "cancelled"];
 
 export default function TournamentList({ onSelect }) {
   const [tournaments, setTournaments] = useState([]);
@@ -86,9 +88,11 @@ export default function TournamentList({ onSelect }) {
         <ul>
           {tournaments.map((item) => (
             <li key={item.address}>
-              <button onClick={() => onSelect(item.address)}>{item.address}</button>:{" "}
-              {stateNames[item.state]}, взнос {formatEther(item.entryFee)} ETH, команды{" "}
-              {item.teamsCount} из {item.maxTeams}
+              <button title={item.address} onClick={() => onSelect(item.address)}>
+                {shortAddress(item.address)}
+              </button>{" "}
+              <span className={"badge " + stateClasses[item.state]}>{stateNames[item.state]}</span>{" "}
+              взнос {formatEther(item.entryFee)} ETH, команды {item.teamsCount} из {item.maxTeams}
             </li>
           ))}
         </ul>

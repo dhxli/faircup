@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { BrowserProvider, formatEther } from "ethers";
+import shortAddress from "./shortAddress";
 
 const ANVIL_CHAIN_ID = 31337;
 
@@ -56,7 +57,7 @@ export default function WalletConnect() {
       {error && <p style={{ color: "red" }}>{error}</p>}
       {address && (
         <div>
-          <p>Адрес: {address}</p>
+          <p title={address}>Адрес: {shortAddress(address)}</p>
           <p>Баланс: {balance} ETH</p>
           {chainId !== ANVIL_CHAIN_ID && (
             <p style={{ color: "orange" }}>
