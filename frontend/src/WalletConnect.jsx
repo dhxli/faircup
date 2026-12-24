@@ -51,7 +51,7 @@ export default function WalletConnect() {
   }, []);
 
   return (
-    <div>
+    <div className="card">
       {!address && <button onClick={connect}>Подключить кошелёк</button>}
       {error && <p style={{ color: "red" }}>{error}</p>}
       {address && (

@@ -33,13 +33,13 @@ export default function Prize({ address, tournament }) {
   async function claim() {
     setMessage(null);
     try {
-        const provider = new BrowserProvider(window.ethereum);
-        const signer = await provider.getSigner();
-        const contract = new Contract(address, abi, signer);
-        await contract.claimPrize.staticCall();
-        const tx = await contract.claimPrize();
-        await tx.wait();
-        setMessage("Приз получен");
+      const provider = new BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      const contract = new Contract(address, abi, signer);
+      await contract.claimPrize.staticCall();
+      const tx = await contract.claimPrize();
+      await tx.wait();
+      setMessage("Приз получен");
     } catch (e) {
       if (e.code === "ACTION_REJECTED") {
         setMessage("Вы отклонили транзакцию");
@@ -59,7 +59,7 @@ export default function Prize({ address, tournament }) {
     account === tournament.champion.toLowerCase() || account === tournament.runnerUp.toLowerCase();
 
   return (
-    <div>
+    <div className="card">
       <h3>Приз</h3>
       {isFinalist && <button onClick={claim}>Забрать приз</button>}
       {message && <p>{message}</p>}

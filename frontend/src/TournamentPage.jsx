@@ -66,7 +66,7 @@ export default function TournamentPage({ initialAddress }) {
   }, []);
 
   return (
-    <div>
+    <div className="card">
       <h2>Турнир</h2>
       <input
         value={address}

@@ -55,7 +55,7 @@ export default function Bracket({ address, tournament, onReport }) {
   }, [tournament]);
 
   return (
-    <div>
+    <div className="card">
       <h3>Сетка</h3>
       {error && <p style={{ color: "red" }}>{error}</p>}
       {rounds.map((matches, index) => (

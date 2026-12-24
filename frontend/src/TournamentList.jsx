@@ -57,27 +57,31 @@ export default function TournamentList({ onSelect }) {
 
   return (
     <div>
-      <h2>Создать турнир</h2>
-      <input value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Взнос, ETH" />
-      <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-      <select value={maxTeams} onChange={(e) => setMaxTeams(e.target.value)}>
-        <option value="4">4 команды</option>
-        <option value="8">8 команд</option>
-        <option value="16">16 команд</option>
-      </select>
-      <button onClick={create}>Создать</button>
-      <h2>Список турниров</h2>
-      <button onClick={load}>Обновить список</button>
-      {error && <p style={{ color: "red" }}>{error}</p>}
-      <ul>
-        {tournaments.map((item) => (
-          <li key={item.address}>
-            <button onClick={() => onSelect(item.address)}>{item.address}</button>:{" "}
-            {stateNames[item.state]}, взнос {formatEther(item.entryFee)} ETH, команды{" "}
-            {item.teamsCount} из {item.maxTeams}
-          </li>
-        ))}
-      </ul>
+      <div className="card">
+        <h2>Создать турнир</h2>
+        <input value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Взнос, ETH" />
+        <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+        <select value={maxTeams} onChange={(e) => setMaxTeams(e.target.value)}>
+          <option value="4">4 команды</option>
+          <option value="8">8 команд</option>
+          <option value="16">16 команд</option>
+        </select>
+        <button onClick={create}>Создать</button>
+      </div>
+      <div className="card">
+        <h2>Список турниров</h2>
+        <button onClick={load}>Обновить список</button>
+        {error && <p style={{ color: "red" }}>{error}</p>}
+        <ul>
+          {tournaments.map((item) => (
+            <li key={item.address}>
+              <button onClick={() => onSelect(item.address)}>{item.address}</button>:{" "}
+              {stateNames[item.state]}, взнос {formatEther(item.entryFee)} ETH, команды{" "}
+              {item.teamsCount} из {item.maxTeams}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
