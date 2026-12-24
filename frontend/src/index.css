@@ -139,3 +139,75 @@ td {
 th {
   color: var(--heading);
 }
+
+.bracket {
+  display: flex;
+  gap: 32px;
+  overflow-x: auto;
+}
+
+.round {
+  flex: 1 0 160px;
+  display: flex;
+  flex-direction: column;
+}
+
+.matches {
+  flex: 1;
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+
+.slot {
+  position: relative;
+  display: flex;
+  align-items: center;
+  padding: 6px 0;
+}
+
+.match {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  padding: 8px 12px;
+}
+
+.round:not(:last-child) .slot::after {
+  content: "";
+  position: absolute;
+  right: -16px;
+  width: 16px;
+  border-right: 1px solid var(--accent);
+}
+
+.round:not(:last-child) .slot:nth-child(odd)::after {
+  top: 50%;
+  bottom: 0;
+  border-top: 1px solid var(--accent);
+}
+
+.round:not(:last-child) .slot:nth-child(even)::after {
+  top: 0;
+  bottom: calc(50% - 1px);
+  border-bottom: 1px solid var(--accent);
+}
+
+.round:not(:first-child) .slot::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -16px;
+  width: 16px;
+  border-top: 1px solid var(--accent);
+}
+
+.winner {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.match button {
+  width: 100%;
+  margin-top: 8px;
+}

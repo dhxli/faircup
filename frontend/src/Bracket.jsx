@@ -50,6 +50,16 @@ export default function Bracket({ address, tournament, onReport }) {
     return team ? team.name : "ожидается";
   }
 
+  function canReport(match) {
+    return (
+      isOrganizer &&
+      tournament.state === 1 &&
+      match.winner === ZeroAddress &&
+      match.teamA !== ZeroAddress &&
+      match.teamB !== ZeroAddress
+    );
+  }
+
   useEffect(() => {
     load();
   }, [tournament]);
@@ -58,33 +68,40 @@ export default function Bracket({ address, tournament, onReport }) {
     <div className="card">
       <h3>Сетка</h3>
       {error && <p style={{ color: "red" }}>{error}</p>}
-      {rounds.map((matches, index) => (
-        <div key={index}>
-          <h4>{index === rounds.length - 1 ? "Финал" : "Раунд " + (index + 1)}</h4>
-          {matches.map((match) => (
-            <div key={match.id}>
-              <p>
-                {teamName(match.teamA)} против {teamName(match.teamB)}
-                {match.winner !== ZeroAddress && ", победитель: " + teamName(match.winner)}
-              </p>
-              {isOrganizer &&
-                tournament.state === 1 &&
-                match.winner === ZeroAddress &&
-                match.teamA !== ZeroAddress &&
-                match.teamB !== ZeroAddress && (
-                  <div>
-                    <button onClick={() => report(match.id, match.teamA)}>
-                      Победил {teamName(match.teamA)}
-                    </button>
-                    <button onClick={() => report(match.id, match.teamB)}>
-                      Победил {teamName(match.teamB)}
-                    </button>
+      <div className="bracket">
+        {rounds.map((matches, index) => (
+          <div className="round" key={index}>
+            <h4>{index === rounds.length - 1 ? "Финал" : "Раунд " + (index + 1)}</h4>
+            <div className="matches">
+              {matches.map((match) => (
+                <div className="slot" key={match.id}>
+                  <div className="match">
+                    {canReport(match) ? (
+                      <div>
+                        <button onClick={() => report(match.id, match.teamA)}>
+                          Победил {teamName(match.teamA)}
+                        </button>
+                        <button onClick={() => report(match.id, match.teamB)}>
+                          Победил {teamName(match.teamB)}
+                        </button>
+                      </div>
+                    ) : (
+                      <div>
+                        <p className={match.winner !== ZeroAddress && match.winner === match.teamA ? "winner" : ""}>
+                          {teamName(match.teamA)}
+                        </p>
+                        <p className={match.winner !== ZeroAddress && match.winner === match.teamB ? "winner" : ""}>
+                          {teamName(match.teamB)}
+                        </p>
+                      </div>
+                    )}
                   </div>
-                )}
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-      ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
