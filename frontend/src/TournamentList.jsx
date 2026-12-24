@@ -59,14 +59,25 @@ export default function TournamentList({ onSelect }) {
     <div>
       <div className="card">
         <h2>Создать турнир</h2>
-        <input value={fee} onChange={(e) => setFee(e.target.value)} placeholder="Взнос, ETH" />
-        <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
-        <select value={maxTeams} onChange={(e) => setMaxTeams(e.target.value)}>
-          <option value="4">4 команды</option>
-          <option value="8">8 команд</option>
-          <option value="16">16 команд</option>
-        </select>
-        <button onClick={create}>Создать</button>
+        <div className="form">
+          <label>
+            Взнос, ETH
+            <input value={fee} onChange={(e) => setFee(e.target.value)} />
+          </label>
+          <label>
+            Срок регистрации
+            <input type="datetime-local" value={deadline} onChange={(e) => setDeadline(e.target.value)} />
+          </label>
+          <label>
+            Число команд
+            <select value={maxTeams} onChange={(e) => setMaxTeams(e.target.value)}>
+              <option value="4">4 команды</option>
+              <option value="8">8 команд</option>
+              <option value="16">16 команд</option>
+            </select>
+          </label>
+          <button onClick={create}>Создать</button>
+        </div>
       </div>
       <div className="card">
         <h2>Список турниров</h2>
