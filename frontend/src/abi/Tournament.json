@@ -32,6 +32,13 @@
   },
   {
     "type": "function",
+    "name": "cancel",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "champion",
     "inputs": [],
     "outputs": [
@@ -45,6 +52,13 @@
   },
   {
     "type": "function",
+    "name": "claimPrize",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "entryFee",
     "inputs": [],
     "outputs": [
@@ -52,6 +66,35 @@
         "name": "",
         "type": "uint256",
         "internalType": "uint256"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "getMatch",
+    "inputs": [
+      {
+        "name": "matchId",
+        "type": "uint8",
+        "internalType": "uint8"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "teamA",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "teamB",
+        "type": "address",
+        "internalType": "address"
+      },
+      {
+        "name": "winner",
+        "type": "address",
+        "internalType": "address"
       }
     ],
     "stateMutability": "view"
@@ -136,6 +179,24 @@
   },
   {
     "type": "function",
+    "name": "reportResult",
+    "inputs": [
+      {
+        "name": "matchId",
+        "type": "uint8",
+        "internalType": "uint8"
+      },
+      {
+        "name": "winner",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "function",
     "name": "runnerUp",
     "inputs": [],
     "outputs": [
@@ -143,6 +204,32 @@
         "name": "",
         "type": "address",
         "internalType": "address"
+      }
+    ],
+    "stateMutability": "view"
+  },
+  {
+    "type": "function",
+    "name": "sponsor",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "payable"
+  },
+  {
+    "type": "function",
+    "name": "sponsorships",
+    "inputs": [
+      {
+        "name": "",
+        "type": "address",
+        "internalType": "address"
+      }
+    ],
+    "outputs": [
+      {
+        "name": "",
+        "type": "uint256",
+        "internalType": "uint256"
       }
     ],
     "stateMutability": "view"
@@ -193,6 +280,89 @@
     "stateMutability": "view"
   },
   {
+    "type": "function",
+    "name": "withdrawRefund",
+    "inputs": [],
+    "outputs": [],
+    "stateMutability": "nonpayable"
+  },
+  {
+    "type": "event",
+    "name": "PrizeClaimed",
+    "inputs": [
+      {
+        "name": "to",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "RefundWithdrawn",
+    "inputs": [
+      {
+        "name": "to",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "ResultReported",
+    "inputs": [
+      {
+        "name": "matchId",
+        "type": "uint8",
+        "indexed": false,
+        "internalType": "uint8"
+      },
+      {
+        "name": "winner",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "Sponsored",
+    "inputs": [
+      {
+        "name": "sponsor",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      },
+      {
+        "name": "amount",
+        "type": "uint256",
+        "indexed": false,
+        "internalType": "uint256"
+      }
+    ],
+    "anonymous": false
+  },
+  {
     "type": "event",
     "name": "TeamRegistered",
     "inputs": [
@@ -213,6 +383,38 @@
   },
   {
     "type": "event",
+    "name": "TournamentCancelled",
+    "inputs": [
+      {
+        "name": "by",
+        "type": "address",
+        "indexed": true,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
+    "name": "TournamentFinished",
+    "inputs": [
+      {
+        "name": "champion",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      },
+      {
+        "name": "runnerUp",
+        "type": "address",
+        "indexed": false,
+        "internalType": "address"
+      }
+    ],
+    "anonymous": false
+  },
+  {
+    "type": "event",
     "name": "TournamentStarted",
     "inputs": [],
     "anonymous": false
@@ -224,8 +426,34 @@
   },
   {
     "type": "error",
+    "name": "CannotCancel",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "FailedCall",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "IncorrectEntryFee",
     "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InsufficientBalance",
+    "inputs": [
+      {
+        "name": "balance",
+        "type": "uint256",
+        "internalType": "uint256"
+      },
+      {
+        "name": "needed",
+        "type": "uint256",
+        "internalType": "uint256"
+      }
+    ]
   },
   {
     "type": "error",
@@ -235,6 +463,36 @@
   {
     "type": "error",
     "name": "InvalidTeamCount",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "InvalidWinner",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "MatchNotReady",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NoRefundAvailable",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotFinalist",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "NotOrganizer",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "PrizeAlreadyClaimed",
     "inputs": []
   },
   {
@@ -249,7 +507,37 @@
   },
   {
     "type": "error",
+    "name": "ResultAlreadyReported",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "SponsorshipClosed",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "TournamentNotActive",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "TournamentNotCancelled",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "TournamentNotFinished",
+    "inputs": []
+  },
+  {
+    "type": "error",
     "name": "ZeroEntryFee",
+    "inputs": []
+  },
+  {
+    "type": "error",
+    "name": "ZeroSponsorshipAmount",
     "inputs": []
   }
 ]
