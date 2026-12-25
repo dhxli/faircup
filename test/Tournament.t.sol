@@ -8,7 +8,8 @@ import {TournamentFactory} from "../src/TournamentFactory.sol";
 
 contract TournamentTest is Test {
     uint256 private constant FEE = 1 ether;
-    uint64 private constant DEADLINE = 2 days;
+    uint64 private constant START_TIME = 2 days;
+    uint64 private constant DEADLINE = START_TIME - 3 hours;
 
     Tournament private tournament;
     TournamentFactory private factory;
@@ -21,13 +22,14 @@ contract TournamentTest is Test {
 
     function setUp() public {
         vm.warp(1 days);
-        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, 4);
+        tournament = new Tournament(organizer, trophy, FEE, START_TIME, 4);
     }
 
     function testInitialState() public view {
         assertEq(tournament.organizer(), organizer);
         assertEq(address(tournament.trophy()), trophy);
         assertEq(tournament.entryFee(), FEE);
+        assertEq(tournament.startTime(), START_TIME);
         assertEq(tournament.registrationDeadline(), DEADLINE);
         assertEq(tournament.getTeams().length, 0);
         assertEq(tournament.prizePool(), 0);
@@ -38,32 +40,43 @@ contract TournamentTest is Test {
 
     function testConstructorRejectsZeroFee() public {
         vm.expectRevert(Tournament.ZeroEntryFee.selector);
-        new Tournament(organizer, trophy, 0, DEADLINE, 4);
+        new Tournament(organizer, trophy, 0, START_TIME, 4);
     }
 
     function testConstructorAcceptsSupportedTeamCounts() public {
         assertEq(tournament.maxTeams(), 4);
-        Tournament eight = new Tournament(organizer, trophy, FEE, DEADLINE, 8);
+        Tournament eight = new Tournament(organizer, trophy, FEE, START_TIME, 8);
         assertEq(eight.maxTeams(), 8);
-        Tournament sixteen = new Tournament(organizer, trophy, FEE, DEADLINE, 16);
+        Tournament sixteen = new Tournament(organizer, trophy, FEE, START_TIME, 16);
         assertEq(sixteen.maxTeams(), 16);
     }
 
     function testConstructorRejectsInvalidTeamCounts() public {
         vm.expectRevert(Tournament.InvalidTeamCount.selector);
-        new Tournament(organizer, trophy, FEE, DEADLINE, 3);
+        new Tournament(organizer, trophy, FEE, START_TIME, 3);
         vm.expectRevert(Tournament.InvalidTeamCount.selector);
-        new Tournament(organizer, trophy, FEE, DEADLINE, 5);
+        new Tournament(organizer, trophy, FEE, START_TIME, 5);
         vm.expectRevert(Tournament.InvalidTeamCount.selector);
-        new Tournament(organizer, trophy, FEE, DEADLINE, 32);
+        new Tournament(organizer, trophy, FEE, START_TIME, 32);
     }
 
-    function testConstructorRejectsCurrentOrPastDeadline() public {
+    function testConstructorRejectsCurrentOrPastStartTime() public {
         vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
         new Tournament(organizer, trophy, FEE, 1 days, 4);
 
         vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
         new Tournament(organizer, trophy, FEE, 1 days - 1, 4);
+    }
+
+    function testStartTimeMustBeMoreThanThreeHoursAway() public {
+        uint64 limit = uint64(block.timestamp) + 3 hours;
+        vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
+        new Tournament(organizer, trophy, FEE, limit - 1, 4);
+        vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
+        new Tournament(organizer, trophy, FEE, limit, 4);
+
+        Tournament valid = new Tournament(organizer, trophy, FEE, limit + 1, 4);
+        assertEq(valid.registrationDeadline(), block.timestamp + 1);
     }
 
     function testRegisterStoresCaptainNameAndFee() public {
@@ -121,7 +134,7 @@ contract TournamentTest is Test {
         assertEq(tournament.getTeams().length, 0);
     }
 
-    function testFourthTeamStartsTournamentAndClosesRegistration() public {
+    function testFullTournamentWaitsForStartAndRejectsExtraTeam() public {
         _register(alice, "Falcons");
         _register(bob, "Bears");
         _register(carol, "Wolves");
@@ -129,11 +142,11 @@ contract TournamentTest is Test {
 
         vm.expectEmit(true, false, false, true, address(tournament));
         emit Tournament.TeamRegistered(dan, "Lions");
-        vm.expectEmit(address(tournament));
-        emit Tournament.TournamentStarted();
         _register(dan, "Lions");
 
-        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
+        _assertMatch(0, address(0), address(0), address(0));
+        _assertMatch(1, address(0), address(0), address(0));
         address eve = makeAddr("eve");
         vm.expectRevert(Tournament.RegistrationClosed.selector);
         _register(eve, "Foxes");
@@ -148,20 +161,98 @@ contract TournamentTest is Test {
         assertEq(address(tournament).balance, 4 * FEE);
     }
 
-    function testEightTeamTournamentStartsOnlyOnEighthRegistration() public {
-        tournament = new Tournament(organizer, trophy, FEE, DEADLINE, 8);
-        for (uint256 i = 1; i <= 7; i++) {
-            string memory name = vm.toString(i);
-            _register(makeAddr(name), name);
-        }
+    function testOrganizerStartsFullTournamentEarly() public {
+        _fillTournament(8);
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
 
-        _register(alice, "Falcons");
+        vm.expectEmit(address(tournament));
+        emit Tournament.TournamentStarted();
+        vm.prank(organizer);
+        tournament.start();
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
 
         vm.expectRevert(Tournament.RegistrationClosed.selector);
         _register(bob, "Bears");
         assertEq(tournament.getTeams().length, 8);
+    }
+
+    function testOnlyOrganizerCanStartBeforeStartTime() public {
+        _fillTournament(4);
+        vm.warp(START_TIME - 1);
+        vm.expectRevert(Tournament.NotOrganizer.selector);
+        tournament.start();
+
+        vm.prank(organizer);
+        tournament.start();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+    }
+
+    function testAnyoneCanStartAtStartTime() public {
+        _fillTournament(4);
+        vm.warp(START_TIME);
+        tournament.start();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+    }
+
+    function testAnyoneCanStartAfterStartTime() public {
+        _fillTournament(4);
+        vm.warp(START_TIME + 1);
+        tournament.start();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+    }
+
+    function testIncompleteTournamentCannotStart() public {
+        _register(alice, "Falcons");
+        vm.prank(organizer);
+        vm.expectRevert(Tournament.CannotStart.selector);
+        tournament.start();
+
+        vm.warp(START_TIME);
+        vm.expectRevert(Tournament.CannotStart.selector);
+        tournament.start();
+    }
+
+    function testCannotStartTwice() public {
+        address[] memory teams = _startTournament(4);
+        vm.prank(organizer);
+        vm.expectRevert(Tournament.CannotStart.selector);
+        tournament.start();
+        assertEq(tournament.getTeams(), teams);
+    }
+
+    function testShuffleKeepsEveryTeamExactlyOnce() public {
+        _fillTournament(16);
+        address[] memory original = tournament.getTeams();
+        vm.prank(organizer);
+        tournament.start();
+        address[] memory shuffled = tournament.getTeams();
+
+        assertEq(shuffled.length, original.length);
+        for (uint256 i = 0; i < original.length; i++) {
+            uint256 count;
+            for (uint256 j = 0; j < shuffled.length; j++) {
+                if (shuffled[j] == original[i]) count++;
+            }
+            assertEq(count, 1);
+        }
+        for (uint8 i = 0; i < 8; i++) {
+            _assertMatch(i, shuffled[2 * i], shuffled[2 * i + 1], address(0));
+        }
+    }
+
+    function testDifferentPrevrandaoChangesTeamOrder() public {
+        _fillTournament(16);
+        uint256 snapshot = vm.snapshotState();
+        vm.prevrandao(bytes32(uint256(1)));
+        vm.prank(organizer);
+        tournament.start();
+        address[] memory first = tournament.getTeams();
+
+        assertTrue(vm.revertToState(snapshot));
+        vm.prevrandao(bytes32(uint256(2)));
+        vm.prank(organizer);
+        tournament.start();
+        assertNotEq(first, tournament.getTeams());
     }
 
     function testFourTeamTournamentFinishes() public {
@@ -508,7 +599,8 @@ contract TournamentTest is Test {
         _register(bob, "Bears");
     }
 
-    function testAnyoneCanCancelAtRegistrationDeadline() public {
+    function testAnyoneCanCancelIncompleteTournamentAtDeadline() public {
+        _register(alice, "Falcons");
         vm.warp(DEADLINE - 1);
         vm.expectRevert(Tournament.CannotCancel.selector);
         tournament.cancel();
@@ -518,21 +610,38 @@ contract TournamentTest is Test {
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
     }
 
+    function testOnlyOrganizerCanCancelFullTournamentWaitingForStart() public {
+        _fillTournament(4);
+        vm.warp(DEADLINE);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+
+        vm.warp(START_TIME + 1);
+        vm.expectRevert(Tournament.CannotCancel.selector);
+        tournament.cancel();
+        vm.prank(organizer);
+        tournament.cancel();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
+
+        vm.expectRevert(Tournament.CannotStart.selector);
+        tournament.start();
+    }
+
     function testActiveTournamentCanOnlyBeCancelledAfterTimeout() public {
         _startTournament(4);
-        vm.warp(DEADLINE + 14 days - 1);
+        vm.warp(START_TIME + 14 days - 1);
         vm.prank(organizer);
         vm.expectRevert(Tournament.CannotCancel.selector);
         tournament.cancel();
 
-        vm.warp(DEADLINE + 14 days);
+        vm.warp(START_TIME + 14 days);
         tournament.cancel();
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Cancelled));
     }
 
     function testFinishedTournamentCannotBeCancelledAfterTimeout() public {
         _finishTournament();
-        vm.warp(DEADLINE + 15 days);
+        vm.warp(START_TIME + 15 days);
         vm.expectRevert(Tournament.CannotCancel.selector);
         tournament.cancel();
     }
@@ -540,7 +649,7 @@ contract TournamentTest is Test {
     function testCannotCancelTwice() public {
         vm.prank(organizer);
         tournament.cancel();
-        vm.warp(DEADLINE + 15 days);
+        vm.warp(START_TIME + 15 days);
         vm.expectRevert(Tournament.CannotCancel.selector);
         tournament.cancel();
     }
@@ -598,7 +707,7 @@ contract TournamentTest is Test {
         address[] memory teams = _startTournament(4);
         vm.prank(organizer);
         tournament.reportResult(0, teams[0]);
-        vm.warp(DEADLINE + 14 days);
+        vm.warp(START_TIME + 14 days);
         tournament.cancel();
 
         for (uint256 i = 0; i < teams.length; i++) {
@@ -619,14 +728,20 @@ contract TournamentTest is Test {
         return teams;
     }
 
-    function _startTournament(uint8 size) private returns (address[] memory) {
+    function _fillTournament(uint8 size) private {
         factory = new TournamentFactory();
         vm.prank(organizer);
-        tournament = Tournament(factory.createTournament(FEE, DEADLINE, size));
+        tournament = Tournament(factory.createTournament(FEE, START_TIME, size));
         for (uint256 i = 1; i <= size; i++) {
             string memory name = vm.toString(i);
             _register(makeAddr(name), name);
         }
+    }
+
+    function _startTournament(uint8 size) private returns (address[] memory) {
+        _fillTournament(size);
+        vm.prank(organizer);
+        tournament.start();
         return tournament.getTeams();
     }
 
