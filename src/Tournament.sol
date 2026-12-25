@@ -29,6 +29,7 @@ contract Tournament is ReentrancyGuard {
     error RegistrationClosed();
     error IncorrectEntryFee();
     error AlreadyRegistered();
+    error CannotStart();
     error NotOrganizer();
     error TournamentNotActive();
     error MatchNotReady();
@@ -55,6 +56,7 @@ contract Tournament is ReentrancyGuard {
     address public immutable organizer;
     ITrophyNFT public immutable trophy;
     uint256 public immutable entryFee;
+    uint64 public immutable startTime;
     uint64 public immutable registrationDeadline;
     uint8 public immutable maxTeams;
 
@@ -70,15 +72,16 @@ contract Tournament is ReentrancyGuard {
     mapping(address => bool) private prizeClaimed;
     mapping(address => uint256) public sponsorships;
 
-    constructor(address organizer_, address trophy_, uint256 entryFee_, uint64 registrationDeadline_, uint8 maxTeams_) {
+    constructor(address organizer_, address trophy_, uint256 entryFee_, uint64 startTime_, uint8 maxTeams_) {
         if (entryFee_ == 0) revert ZeroEntryFee();
-        if (registrationDeadline_ <= block.timestamp) revert InvalidRegistrationDeadline();
+        if (startTime_ <= block.timestamp + 3 hours) revert InvalidRegistrationDeadline();
         if (maxTeams_ != 4 && maxTeams_ != 8 && maxTeams_ != 16) revert InvalidTeamCount();
 
         organizer = organizer_;
         trophy = ITrophyNFT(trophy_);
         entryFee = entryFee_;
-        registrationDeadline = registrationDeadline_;
+        startTime = startTime_;
+        registrationDeadline = startTime_ - 3 hours;
         maxTeams = maxTeams_;
         state = State.Registration;
 
@@ -88,7 +91,9 @@ contract Tournament is ReentrancyGuard {
     }
 
     function register(string calldata teamName) external payable nonReentrant {
-        if (state != State.Registration || block.timestamp >= registrationDeadline) revert RegistrationClosed();
+        if (state != State.Registration || block.timestamp >= registrationDeadline || teams.length >= maxTeams) {
+            revert RegistrationClosed();
+        }
         if (msg.value != entryFee) revert IncorrectEntryFee();
         if (registered[msg.sender]) revert AlreadyRegistered();
 
@@ -97,15 +102,23 @@ contract Tournament is ReentrancyGuard {
         teamNames[msg.sender] = teamName;
         prizePool += msg.value;
         emit TeamRegistered(msg.sender, teamName);
+    }
 
-        if (teams.length == maxTeams) {
-            for (uint256 i = 0; i < maxTeams / 2; i++) {
-                matches[i].teamA = teams[2 * i];
-                matches[i].teamB = teams[2 * i + 1];
-            }
-            state = State.Active;
-            emit TournamentStarted();
+    function start() external {
+        if (state != State.Registration || teams.length != maxTeams) revert CannotStart();
+        if (block.timestamp < startTime && msg.sender != organizer) revert NotOrganizer();
+
+        for (uint256 i = teams.length - 1; i > 0; i--) {
+            uint256 j = uint256(keccak256(abi.encode(block.prevrandao, block.timestamp, address(this), i))) % (i + 1);
+            (teams[i], teams[j]) = (teams[j], teams[i]);
         }
+
+        for (uint256 i = 0; i < maxTeams / 2; i++) {
+            matches[i].teamA = teams[2 * i];
+            matches[i].teamB = teams[2 * i + 1];
+        }
+        state = State.Active;
+        emit TournamentStarted();
     }
 
     function sponsor() external payable nonReentrant {
@@ -169,9 +182,9 @@ contract Tournament is ReentrancyGuard {
     }
 
     function cancel() external {
-        bool canCancelRegistration =
-            state == State.Registration && (msg.sender == organizer || block.timestamp >= registrationDeadline);
-        bool timedOut = state == State.Active && block.timestamp >= uint256(registrationDeadline) + 14 days;
+        bool underfilled = block.timestamp >= registrationDeadline && teams.length < maxTeams;
+        bool canCancelRegistration = state == State.Registration && (msg.sender == organizer || underfilled);
+        bool timedOut = state == State.Active && block.timestamp >= uint256(startTime) + 14 days;
         if (!canCancelRegistration && !timedOut) revert CannotCancel();
 
         state = State.Cancelled;
