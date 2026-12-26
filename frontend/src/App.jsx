@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { WalletProvider } from "./WalletContext";
 import Header from "./Header";
@@ -7,19 +6,9 @@ import Login from "./Login";
 import Home from "./Home";
 import CreateTournament from "./CreateTournament";
 import Profile from "./Profile";
-import TournamentList from "./TournamentList";
+import Tournaments from "./Tournaments";
 import TournamentPage from "./TournamentPage";
-
-function Tournaments() {
-  const [selected, setSelected] = useState("");
-
-  return (
-    <div>
-      <TournamentList onSelect={setSelected} />
-      <TournamentPage key={selected} initialAddress={selected} />
-    </div>
-  );
-}
+import RegisterTeam from "./RegisterTeam";
 
 function App() {
   return (
@@ -28,6 +17,8 @@ function App() {
         <h1>FairCup</h1>
         <Header />
         <Routes>
+          <Route path="/tournaments/:address" element={<ProtectedRoute><TournamentPage /></ProtectedRoute>} />
+          <Route path="/tournaments/:address/register" element={<RegisterTeam />} />
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
           <Route path="/tournaments" element={<ProtectedRoute><Tournaments /></ProtectedRoute>} />
