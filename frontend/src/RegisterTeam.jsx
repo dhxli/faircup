@@ -30,11 +30,20 @@ export default function RegisterTeam() {
       const provider = new BrowserProvider(window.ethereum);
       const signer = await provider.getSigner();
       const contract = new Contract(address, abi, signer);
+      await contract.register.staticCall(teamName, { value: info.entryFee });
       const tx = await contract.register(teamName, { value: info.entryFee });
       await tx.wait();
       navigate("/tournaments/" + address);
     } catch (e) {
-      setError(e.code === "ACTION_REJECTED" ? "Вы отклонили транзакцию" : "Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
+      if (e.code === "ACTION_REJECTED") {
+        setError("Вы отклонили транзакцию");
+      } else if (e.revert?.name === "AlreadyRegistered") {
+        setError("Вы уже зарегистрированы в этом турнире");
+      } else if (e.revert?.name === "RegistrationClosed") {
+        setError("Регистрация закрыта");
+      } else {
+        setError("Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
+      }
     }
   }
 
