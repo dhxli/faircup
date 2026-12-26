@@ -229,3 +229,26 @@ th {
   color: var(--accent);
   background: #17332a;
 }
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.header a {
+  color: var(--text);
+  text-decoration: none;
+}
+
+.header a.active {
+  color: var(--accent);
+}
+
+.account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}

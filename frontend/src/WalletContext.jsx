@@ -1,14 +1,15 @@
-import { useState, useEffect } from "react";
+import { createContext, useContext, useState, useEffect } from "react";
 import { BrowserProvider, formatEther } from "ethers";
-import shortAddress from "./shortAddress";
 
 const ANVIL_CHAIN_ID = 31337;
+const WalletContext = createContext(null);
 
-export default function WalletConnect() {
+export function WalletProvider({ children }) {
   const [address, setAddress] = useState(null);
   const [balance, setBalance] = useState(null);
   const [chainId, setChainId] = useState(null);
   const [error, setError] = useState(null);
+  const [ready, setReady] = useState(false);
 
   async function loadAccount(askUser) {
     const provider = new BrowserProvider(window.ethereum);
@@ -18,10 +19,9 @@ export default function WalletConnect() {
       setAddress(null);
       return;
     }
-    const addr = accounts[0];
-    const wei = await provider.getBalance(addr);
+    const wei = await provider.getBalance(accounts[0]);
     const network = await provider.getNetwork();
-    setAddress(addr);
+    setAddress(accounts[0]);
     setBalance(formatEther(wei));
     setChainId(Number(network.chainId));
   }
@@ -34,14 +34,31 @@ export default function WalletConnect() {
     }
     try {
       await loadAccount(true);
+      localStorage.removeItem("loggedOut");
     } catch (e) {
       setError("Не удалось подключиться: " + (e.shortMessage || e.message));
     }
   }
 
+  function logout() {
+    localStorage.setItem("loggedOut", "yes");
+    setAddress(null);
+  }
+
   useEffect(() => {
-    if (!window.ethereum) return;
-    const refresh = () => loadAccount(false).catch(() => {});
+    if (!window.ethereum) {
+      setReady(true);
+      return;
+    }
+    async function refresh() {
+      try {
+        if (!localStorage.getItem("loggedOut")) {
+          await loadAccount(false);
+        }
+      } finally {
+        setReady(true);
+      }
+    }
     refresh();
     window.ethereum.on("chainChanged", refresh);
     window.ethereum.on("accountsChanged", refresh);
@@ -51,21 +68,15 @@ export default function WalletConnect() {
     };
   }, []);
 
+  const wrongNetwork = address !== null && chainId !== ANVIL_CHAIN_ID;
+
   return (
-    <div className="card">
-      {!address && <button onClick={connect}>Подключить кошелёк</button>}
-      {error && <p className="error">{error}</p>}
-      {address && (
-        <div>
-          <p title={address}>Адрес: {shortAddress(address)}</p>
-          <p>Баланс: {balance} ETH</p>
-          {chainId !== ANVIL_CHAIN_ID && (
-            <p style={{ color: "orange" }}>
-              Выбрана не та сеть (chainId {chainId}). Переключитесь на Anvil (31337).
-            </p>
-          )}
-        </div>
-      )}
-    </div>
+    <WalletContext.Provider value={{ address, balance, chainId, wrongNetwork, error, ready, connect, logout }}>
+      {children}
+    </WalletContext.Provider>
   );
+}
+
+export function useWallet() {
+  return useContext(WalletContext);
 }
