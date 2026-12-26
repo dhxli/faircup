@@ -7,6 +7,8 @@ import Home from "./Home";
 import CreateTournament from "./CreateTournament";
 import Profile from "./Profile";
 import Tournaments from "./Tournaments";
+import TournamentPage from "./TournamentPage";
+import RegisterTeam from "./RegisterTeam";
 
 function App() {
   return (
@@ -15,6 +17,8 @@ function App() {
         <h1>FairCup</h1>
         <Header />
         <Routes>
+          <Route path="/tournaments/:address" element={<ProtectedRoute><TournamentPage /></ProtectedRoute>} />
+          <Route path="/tournaments/:address/register" element={<RegisterTeam />} />
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
           <Route path="/tournaments" element={<ProtectedRoute><Tournaments /></ProtectedRoute>} />
