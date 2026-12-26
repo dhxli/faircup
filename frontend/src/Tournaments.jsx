@@ -22,12 +22,14 @@ export default function Tournaments() {
         const contract = new Contract(address, tournamentAbi, provider);
         const state = await contract.state();
         const entryFee = await contract.entryFee();
+        const startTime = await contract.startTime();
         const deadline = await contract.registrationDeadline();
         const maxTeams = await contract.maxTeams();
         const teams = await contract.getTeams();
         list.push({
           address: address,
           entryFee: entryFee,
+          startTime: Number(startTime),
           deadline: Number(deadline),
           maxTeams: Number(maxTeams),
           teamsCount: teams.length,
@@ -54,6 +56,7 @@ export default function Tournaments() {
           <tr>
             <th>Адрес</th>
             <th>Статус</th>
+            <th>Начало</th>
             <th>Конец регистрации</th>
             <th>Взнос, ETH</th>
             <th>Команды</th>
@@ -66,6 +69,7 @@ export default function Tournaments() {
                 <Link to={"/tournaments/" + item.address}>{shortAddress(item.address)}</Link>
               </td>
               <td><span className={"badge " + item.status.className}>{item.status.text}</span></td>
+              <td>{new Date(item.startTime * 1000).toLocaleString()}</td>
               <td>{new Date(item.deadline * 1000).toLocaleString()}</td>
               <td>{formatEther(item.entryFee)}</td>
               <td>{item.teamsCount} из {item.maxTeams}</td>
