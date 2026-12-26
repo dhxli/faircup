@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { WalletProvider } from "./WalletContext";
 import Header from "./Header";
@@ -7,19 +6,7 @@ import Login from "./Login";
 import Home from "./Home";
 import CreateTournament from "./CreateTournament";
 import Profile from "./Profile";
-import TournamentList from "./TournamentList";
-import TournamentPage from "./TournamentPage";
-
-function Tournaments() {
-  const [selected, setSelected] = useState("");
-
-  return (
-    <div>
-      <TournamentList onSelect={setSelected} />
-      <TournamentPage key={selected} initialAddress={selected} />
-    </div>
-  );
-}
+import Tournaments from "./Tournaments";
 
 function App() {
   return (
