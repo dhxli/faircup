@@ -33,10 +33,12 @@ contract EndToEndTest is Test {
         }
     }
 
-    function _playAll(Tournament tournament, uint8 teamCount) private returns (address champion, address runnerUp) {
+    function _start(Tournament tournament) private {
         vm.prank(organizer);
         tournament.start();
+    }
 
+    function _playAll(Tournament tournament, uint8 teamCount) private returns (address champion, address runnerUp) {
         for (uint8 i = 0; i < teamCount - 1; i++) {
             (address teamA, address teamB,) = tournament.getMatch(i);
 
@@ -58,6 +60,7 @@ contract EndToEndTest is Test {
         vm.prank(backer);
         tournament.sponsor{value: 2 ether}();
 
+        _start(tournament);
         (address champion, address runnerUp) = _playAll(tournament, 4);
 
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
@@ -87,6 +90,7 @@ contract EndToEndTest is Test {
             Tournament tournament = _create(sizes[i]);
             _fill(tournament, sizes[i]);
 
+            _start(tournament);
             (address champion, address runnerUp) = _playAll(tournament, sizes[i]);
 
             assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));

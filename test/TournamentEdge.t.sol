@@ -91,7 +91,7 @@ contract TournamentEdgeTest is Test {
         assertEq(tournament.getTeams().length, 16);
     }
 
-    function testTeamsKeepRegistrationOrderInEightTeamTournament() public {
+    function testTeamsKeepRegistrationOrderBeforeStart() public {
         Tournament tournament = _create(8);
         address[] memory captains = new address[](8);
         for (uint256 i = 0; i < 8; i++) {
