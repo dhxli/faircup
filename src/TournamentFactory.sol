@@ -15,11 +15,8 @@ contract TournamentFactory {
         trophy = new TrophyNFT(address(this));
     }
 
-    function createTournament(uint256 entryFee, uint64 registrationDeadline, uint8 maxTeams)
-        external
-        returns (address)
-    {
-        Tournament tournament = new Tournament(msg.sender, address(trophy), entryFee, registrationDeadline, maxTeams);
+    function createTournament(uint256 entryFee, uint64 startTime, uint8 maxTeams) external returns (address) {
+        Tournament tournament = new Tournament(msg.sender, address(trophy), entryFee, startTime, maxTeams);
 
         tournaments.push(address(tournament));
 

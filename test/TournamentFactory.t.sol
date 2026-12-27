@@ -8,7 +8,7 @@ import {TrophyNFT} from "../src/TrophyNFT.sol";
 
 contract TournamentFactoryTest is Test {
     uint256 private constant FEE = 1 ether;
-    uint64 private constant DEADLINE = 2 days;
+    uint64 private constant START_TIME = 2 days;
 
     TournamentFactory private factory;
     address private organizer = makeAddr("organizer");
@@ -21,7 +21,7 @@ contract TournamentFactoryTest is Test {
     function testCreateTournamentWithFourTeams() public {
         vm.prank(organizer);
 
-        address tournamentAddress = factory.createTournament(FEE, DEADLINE, 4);
+        address tournamentAddress = factory.createTournament(FEE, START_TIME, 4);
 
         assertTrue(tournamentAddress != address(0));
 
@@ -32,7 +32,7 @@ contract TournamentFactoryTest is Test {
     function testCreateTournamentWithEightTeams() public {
         vm.prank(organizer);
 
-        address tournamentAddress = factory.createTournament(FEE, DEADLINE, 8);
+        address tournamentAddress = factory.createTournament(FEE, START_TIME, 8);
 
         Tournament tournament = Tournament(tournamentAddress);
         assertEq(tournament.maxTeams(), 8);
@@ -41,7 +41,7 @@ contract TournamentFactoryTest is Test {
     function testCreateTournamentWithSixteenTeams() public {
         vm.prank(organizer);
 
-        address tournamentAddress = factory.createTournament(FEE, DEADLINE, 16);
+        address tournamentAddress = factory.createTournament(FEE, START_TIME, 16);
 
         Tournament tournament = Tournament(tournamentAddress);
         assertEq(tournament.maxTeams(), 16);
@@ -50,7 +50,7 @@ contract TournamentFactoryTest is Test {
     function testCreatedTournamentHasCorrectOrganizer() public {
         vm.prank(organizer);
 
-        address tournamentAddress = factory.createTournament(FEE, DEADLINE, 4);
+        address tournamentAddress = factory.createTournament(FEE, START_TIME, 4);
 
         Tournament tournament = Tournament(tournamentAddress);
 
@@ -60,7 +60,7 @@ contract TournamentFactoryTest is Test {
     function testCreatedTournamentIsStoredAndEnabledAsMinter() public {
         vm.prank(organizer);
 
-        address tournamentAddress = factory.createTournament(FEE, DEADLINE, 4);
+        address tournamentAddress = factory.createTournament(FEE, START_TIME, 4);
 
         assertEq(factory.tournamentsCount(), 1);
 
@@ -76,9 +76,8 @@ contract TournamentFactoryTest is Test {
     function testCreateTwoTournaments() public {
         vm.startPrank(organizer);
 
-        address firstTournament = factory.createTournament(FEE, DEADLINE, 4);
-
-        address secondTournament = factory.createTournament(FEE, DEADLINE, 8);
+        address firstTournament = factory.createTournament(FEE, START_TIME, 4);
+        address secondTournament = factory.createTournament(FEE, START_TIME, 8);
 
         vm.stopPrank();
 
@@ -94,7 +93,7 @@ contract TournamentFactoryTest is Test {
     function testRejectsInvalidTeamCount() public {
         vm.expectRevert(Tournament.InvalidTeamCount.selector);
 
-        factory.createTournament(FEE, DEADLINE, 5);
+        factory.createTournament(FEE, START_TIME, 5);
     }
 
     function testFuzzRejectsInvalidTeamCount(uint8 maxTeams) public {
@@ -103,6 +102,22 @@ contract TournamentFactoryTest is Test {
         vm.assume(maxTeams != 16);
 
         vm.expectRevert(Tournament.InvalidTeamCount.selector);
-        factory.createTournament(FEE, DEADLINE, maxTeams);
+        factory.createTournament(FEE, START_TIME, maxTeams);
+    }
+
+    function testRejectsStartTimeWithinThreeHours() public {
+        uint64 startTime = uint64(block.timestamp + 3 hours);
+
+        vm.expectRevert(Tournament.InvalidRegistrationDeadline.selector);
+        factory.createTournament(FEE, startTime, 4);
+    }
+
+    function testCreatedTournamentHasCorrectRegistrationDeadline() public {
+        address tournamentAddress = factory.createTournament(FEE, START_TIME, 4);
+
+        Tournament tournament = Tournament(tournamentAddress);
+
+        assertEq(tournament.startTime(), START_TIME);
+        assertEq(tournament.registrationDeadline(), START_TIME - 3 hours);
     }
 }

@@ -69,11 +69,13 @@ contract TournamentEdgeTest is Test {
         assertEq(tournament.teamNames(alice), "");
     }
 
-    function testSixteenTeamTournamentStartsOnlyOnStartCall() public {
+    function testSixteenTeamTournamentStartsOnlyAfterExplicitStart() public {
         Tournament tournament = _create(16);
+
         for (uint256 i = 0; i < 15; i++) {
             _register(tournament, makeAddr(vm.toString(i)), vm.toString(i));
         }
+
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
 
         _register(tournament, alice, "Falcons");
@@ -84,7 +86,9 @@ contract TournamentEdgeTest is Test {
 
         vm.prank(organizer);
         tournament.start();
+
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+        assertEq(tournament.getTeams().length, 16);
     }
 
     function testTeamsKeepRegistrationOrderBeforeStart() public {
