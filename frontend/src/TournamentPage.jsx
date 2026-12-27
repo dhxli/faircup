@@ -13,6 +13,7 @@ export default function TournamentPage() {
   const { address: account } = useWallet();
   const [tournament, setTournament] = useState(null);
   const [error, setError] = useState(null);
+  const [startError, setStartError] = useState(null);
 
   async function load() {
     setError(null);
@@ -21,7 +22,9 @@ export default function TournamentPage() {
       const contract = new Contract(address, abi, provider);
       const state = await contract.state();
       const entryFee = await contract.entryFee();
+      const startTime = await contract.startTime();
       const deadline = await contract.registrationDeadline();
+      const organizer = await contract.organizer();
       const prizePool = await contract.prizePool();
       const maxTeams = await contract.maxTeams();
       const champion = await contract.champion();
@@ -35,7 +38,9 @@ export default function TournamentPage() {
       setTournament({
         state: Number(state),
         entryFee: entryFee,
+        startTime: Number(startTime),
         deadline: Number(deadline),
+        organizer: organizer,
         prizePool: prizePool,
         maxTeams: Number(maxTeams),
         champion: champion,
@@ -45,6 +50,20 @@ export default function TournamentPage() {
     } catch (e) {
       setTournament(null);
       setError("Не удалось загрузить турнир: " + (e.shortMessage || e.message));
+    }
+  }
+
+  async function start() {
+    setStartError(null);
+    try {
+      const provider = new BrowserProvider(window.ethereum);
+      const signer = await provider.getSigner();
+      const contract = new Contract(address, abi, signer);
+      const tx = await contract.start();
+      await tx.wait();
+      await load();
+    } catch (e) {
+      setStartError(e.code === "ACTION_REJECTED" ? "Вы отклонили транзакцию" : "Не удалось начать турнир: " + (e.shortMessage || e.message));
     }
   }
 
@@ -60,14 +79,21 @@ export default function TournamentPage() {
     tournament.state === 0 &&
     tournament.teams.length < tournament.maxTeams &&
     Date.now() < tournament.deadline * 1000;
+  const isFull = tournament.state === 0 && tournament.teams.length === tournament.maxTeams;
+  const timeCame = Date.now() >= tournament.startTime * 1000;
+  const isOrganizer = account && account.toLowerCase() === tournament.organizer.toLowerCase();
 
   return (
     <div className="card">
       <h2 title={address}>Турнир {shortAddress(address)}</h2>
       <p><span className={"badge " + status.className}>{status.text}</span></p>
       <p>Взнос: {formatEther(tournament.entryFee)} ETH</p>
+      <p>Начало турнира: {new Date(tournament.startTime * 1000).toLocaleString()}</p>
       <p>Регистрация до: {new Date(tournament.deadline * 1000).toLocaleString()}</p>
       <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
+      {startError && <p className="error">{startError}</p>}
+      {isFull && !timeCame && isOrganizer && <button onClick={start}>Начать досрочно</button>}
+      {isFull && timeCame && <button onClick={start}>Запустить</button>}
       {canRegister && <p><Link to={"/tournaments/" + address + "/register"}>Зарегистрироваться</Link></p>}
       {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
       <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
