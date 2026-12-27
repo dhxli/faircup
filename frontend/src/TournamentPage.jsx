@@ -91,7 +91,7 @@ export default function TournamentPage() {
       <p>Начало турнира: {new Date(tournament.startTime * 1000).toLocaleString()}</p>
       <p>Регистрация до: {new Date(tournament.deadline * 1000).toLocaleString()}</p>
       <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
-      {startError && <p className="error">{startError}</p>}
+      {startError && tournament.state === 0 && <p className="error">{startError}</p>}
       {isFull && !timeCame && isOrganizer && <button onClick={start}>Начать досрочно</button>}
       {isFull && timeCame && <button onClick={start}>Запустить</button>}
       {canRegister && <p><Link to={"/tournaments/" + address + "/register"}>Зарегистрироваться</Link></p>}
