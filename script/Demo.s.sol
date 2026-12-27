@@ -18,9 +18,10 @@ contract Demo is Script {
 
         TournamentFactory factory = new TournamentFactory();
 
-        address tournamentAddress = factory.createTournament(ENTRY_FEE, uint64(block.timestamp + 1 days), MAX_TEAMS);
+        address tournamentAddress = factory.createTournament(ENTRY_FEE, uint64(block.timestamp + 4 hours), MAX_TEAMS);
 
         vm.stopBroadcast();
+
         string[4] memory names = ["Falcons", "Bears", "Wolves", "Lions"];
 
         for (uint32 i = 0; i < MAX_TEAMS; i++) {
@@ -30,6 +31,11 @@ contract Demo is Script {
             Tournament(tournamentAddress).register{value: ENTRY_FEE}(names[i]);
             vm.stopBroadcast();
         }
+
+        vm.startBroadcast(ORGANIZER_KEY);
+        Tournament(tournamentAddress).start();
+        vm.stopBroadcast();
+
         address[] memory teams = Tournament(tournamentAddress).getTeams();
 
         vm.startBroadcast(ORGANIZER_KEY);
@@ -39,13 +45,26 @@ contract Demo is Script {
         Tournament(tournamentAddress).reportResult(2, teams[0]);
 
         vm.stopBroadcast();
-        vm.startBroadcast(vm.deriveKey(MNEMONIC, 1));
+
+        uint256 championKey;
+        uint256 runnerUpKey;
+
+        for (uint32 i = 0; i < MAX_TEAMS; i++) {
+            uint256 teamKey = vm.deriveKey(MNEMONIC, i + 1);
+            address teamAddress = vm.addr(teamKey);
+
+            if (teamAddress == teams[0]) championKey = teamKey;
+            if (teamAddress == teams[2]) runnerUpKey = teamKey;
+        }
+
+        vm.startBroadcast(championKey);
         Tournament(tournamentAddress).claimPrize();
         vm.stopBroadcast();
 
-        vm.startBroadcast(vm.deriveKey(MNEMONIC, 3));
+        vm.startBroadcast(runnerUpKey);
         Tournament(tournamentAddress).claimPrize();
         vm.stopBroadcast();
+
         console2.log("Trophy:", address(factory.trophy()));
         console2.log("Champion:", teams[0]);
         console2.log("Runner-up:", teams[2]);
