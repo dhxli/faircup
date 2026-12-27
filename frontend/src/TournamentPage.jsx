@@ -1,16 +1,17 @@
 import { useState, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
 import { BrowserProvider, Contract, formatEther } from "ethers";
 import abi from "./abi/Tournament.json";
+import { useWallet } from "./WalletContext";
 import Bracket from "./Bracket";
 import Prize from "./Prize";
 import shortAddress from "./shortAddress";
+import getStatus from "./status";
 
-const stateNames = ["Регистрация", "Идёт турнир", "Завершён", "Отменён"];
-
-export default function TournamentPage({ initialAddress }) {
-  const [address, setAddress] = useState(initialAddress);
+export default function TournamentPage() {
+  const { address } = useParams();
+  const { address: account } = useWallet();
   const [tournament, setTournament] = useState(null);
-  const [teamName, setTeamName] = useState("");
   const [error, setError] = useState(null);
 
   async function load() {
@@ -47,74 +48,47 @@ export default function TournamentPage({ initialAddress }) {
     }
   }
 
-  async function register() {
-    setError(null);
-    try {
-      const provider = new BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
-      const contract = new Contract(address, abi, signer);
-      const tx = await contract.register(teamName, { value: tournament.entryFee });
-      await tx.wait();
-      setTeamName("");
-      await load();
-    } catch (e) {
-      setError(e.code === "ACTION_REJECTED" ? "Вы отклонили транзакцию" : "Не удалось зарегистрироваться: " + (e.shortMessage || e.message));
-    }
-  }
-
   useEffect(() => {
-    if (initialAddress) load();
-  }, []);
+    load();
+  }, [address, account]);
+
+  if (error) return <p className="error">{error}</p>;
+  if (!tournament) return <p>Загрузка...</p>;
+
+  const status = getStatus(tournament.state, tournament.teams.length, tournament.maxTeams, tournament.deadline);
+  const canRegister =
+    tournament.state === 0 &&
+    tournament.teams.length < tournament.maxTeams &&
+    Date.now() < tournament.deadline * 1000;
 
   return (
     <div className="card">
-      <h2>Турнир</h2>
-      <input
-        value={address}
-        onChange={(e) => setAddress(e.target.value)}
-        placeholder="Адрес контракта Tournament"
-        size={46}
-      />
-      <button onClick={load}>Загрузить</button>
-      {error && <p className="error">{error}</p>}
-      {tournament && (
-        <div>
-          <p>Состояние: {stateNames[tournament.state]}</p>
-          <p>Взнос: {formatEther(tournament.entryFee)} ETH</p>
-          <p>Регистрация до: {new Date(tournament.deadline * 1000).toLocaleString()}</p>
-          <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
-          {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
-          <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
-          <table>
-            <thead>
-              <tr>
-                <th>Название</th>
-                <th>Адрес</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tournament.teams.map((team) => (
-                <tr key={team.address}>
-                  <td>{team.name}</td>
-                  <td title={team.address}>{shortAddress(team.address)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {(tournament.state === 1 || tournament.state === 2) && (
-            <Bracket address={address} tournament={tournament} onReport={load} />
-          )}
-          {tournament.state === 0 && (
-            <div>
-              <input
-                value={teamName}
-                onChange={(e) => setTeamName(e.target.value)}
-                placeholder="Название команды"
-              />
-              <button onClick={register}>Зарегистрироваться</button>
-            </div>
-          )}
-        </div>
+      <h2 title={address}>Турнир {shortAddress(address)}</h2>
+      <p><span className={"badge " + status.className}>{status.text}</span></p>
+      <p>Взнос: {formatEther(tournament.entryFee)} ETH</p>
+      <p>Регистрация до: {new Date(tournament.deadline * 1000).toLocaleString()}</p>
+      <p>Призовой фонд: {formatEther(tournament.prizePool)} ETH</p>
+      {canRegister && <p><Link to={"/tournaments/" + address + "/register"}>Зарегистрироваться</Link></p>}
+      {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
+      <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
+      <table>
+        <thead>
+          <tr>
+            <th>Название</th>
+            <th>Адрес</th>
+          </tr>
+        </thead>
+        <tbody>
+          {tournament.teams.map((team) => (
+            <tr key={team.address}>
+              <td>{team.name}</td>
+              <td title={team.address}>{shortAddress(team.address)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {(tournament.state === 1 || tournament.state === 2) && (
+        <Bracket address={address} tournament={tournament} onReport={load} />
       )}
     </div>
   );

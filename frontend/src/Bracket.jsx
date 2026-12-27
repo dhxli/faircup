@@ -32,6 +32,7 @@ export default function Bracket({ address, tournament, onReport }) {
   }
 
   async function report(matchId, winner) {
+    if (!window.confirm("Победил " + teamName(winner) + "? Результат нельзя изменить.")) return;
     setError(null);
     try {
       const provider = new BrowserProvider(window.ethereum);

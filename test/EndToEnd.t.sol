@@ -33,6 +33,11 @@ contract EndToEndTest is Test {
         }
     }
 
+    function _start(Tournament tournament) private {
+        vm.prank(organizer);
+        tournament.start();
+    }
+
     function _playAll(Tournament tournament, uint8 teamCount) private {
         for (uint8 i = 0; i < teamCount - 1; i++) {
             (address teamA,,) = tournament.getMatch(i);
@@ -41,30 +46,37 @@ contract EndToEndTest is Test {
         }
     }
 
+    function _teamA(Tournament tournament, uint8 matchId) private view returns (address teamA) {
+        (teamA,,) = tournament.getMatch(matchId);
+    }
+
     function testFullTournamentWithSponsorAndPrizes() public {
         Tournament tournament = _create(4);
-        address[] memory captains = _fill(tournament, 4);
+        _fill(tournament, 4);
         vm.deal(backer, 2 ether);
         vm.prank(backer);
         tournament.sponsor{value: 2 ether}();
 
+        _start(tournament);
+        address expectedChampion = _teamA(tournament, 0);
+        address expectedRunnerUp = _teamA(tournament, 1);
         _playAll(tournament, 4);
 
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
-        assertEq(tournament.champion(), captains[0]);
-        assertEq(tournament.runnerUp(), captains[2]);
+        assertEq(tournament.champion(), expectedChampion);
+        assertEq(tournament.runnerUp(), expectedRunnerUp);
 
         TrophyNFT trophy = TrophyNFT(address(factory.trophy()));
-        assertEq(trophy.ownerOf(0), captains[0]);
+        assertEq(trophy.ownerOf(0), expectedChampion);
 
         uint256 pool = 6 ether;
-        vm.prank(captains[0]);
+        vm.prank(expectedChampion);
         tournament.claimPrize();
-        vm.prank(captains[2]);
+        vm.prank(expectedRunnerUp);
         tournament.claimPrize();
 
-        assertEq(captains[0].balance, pool * 70 / 100);
-        assertEq(captains[2].balance, pool - pool * 70 / 100);
+        assertEq(expectedChampion.balance, pool * 70 / 100);
+        assertEq(expectedRunnerUp.balance, pool - pool * 70 / 100);
         assertEq(address(tournament).balance, 0);
     }
 
@@ -72,11 +84,14 @@ contract EndToEndTest is Test {
         uint8[3] memory sizes = [uint8(4), 8, 16];
         for (uint256 i = 0; i < sizes.length; i++) {
             Tournament tournament = _create(sizes[i]);
-            address[] memory captains = _fill(tournament, sizes[i]);
+            _fill(tournament, sizes[i]);
+            _start(tournament);
+            address expectedChampion = _teamA(tournament, 0);
+            address expectedRunnerUp = _teamA(tournament, sizes[i] / 4);
             _playAll(tournament, sizes[i]);
             assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
-            assertEq(tournament.champion(), captains[0]);
-            assertEq(tournament.runnerUp(), captains[sizes[i] / 2]);
+            assertEq(tournament.champion(), expectedChampion);
+            assertEq(tournament.runnerUp(), expectedRunnerUp);
         }
     }
 
