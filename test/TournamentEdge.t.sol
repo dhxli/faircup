@@ -69,7 +69,7 @@ contract TournamentEdgeTest is Test {
         assertEq(tournament.teamNames(alice), "");
     }
 
-    function testSixteenTeamTournamentStartsOnlyOnLastRegistration() public {
+    function testSixteenTeamTournamentStartsOnlyOnStartCall() public {
         Tournament tournament = _create(16);
         for (uint256 i = 0; i < 15; i++) {
             _register(tournament, makeAddr(vm.toString(i)), vm.toString(i));
@@ -78,12 +78,16 @@ contract TournamentEdgeTest is Test {
 
         _register(tournament, alice, "Falcons");
 
-        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
         assertEq(tournament.getTeams().length, 16);
         assertEq(tournament.prizePool(), 16 * FEE);
+
+        vm.prank(organizer);
+        tournament.start();
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
     }
 
-    function testTeamsKeepRegistrationOrderInEightTeamTournament() public {
+    function testTeamsKeepRegistrationOrderBeforeStart() public {
         Tournament tournament = _create(8);
         address[] memory captains = new address[](8);
         for (uint256 i = 0; i < 8; i++) {
