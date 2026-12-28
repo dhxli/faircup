@@ -1,7 +1,5 @@
 :root {
-  --bg: #ffffff;
   --card: #ffffff;
-  --soft: #f2f4f7;
   --border: #7b828c;
   --text: #16181d;
   --heading: #000000;
@@ -10,6 +8,8 @@
   font: 18px/1.45 system-ui, "Segoe UI", Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
+  --bg: #d9e2ef;
+  --soft: #edf2f9;
 }
 
 body {
@@ -23,16 +23,23 @@ body {
   padding: 16px;
 }
 
-h1,
-h2,
+h1 {
+  margin: 0 0 12px;
+  text-align: center;
+  color: var(--accent);
+}
+
+h2 {
+  color: var(--heading);
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--accent);
+}
+
 h3,
 h4 {
   color: var(--heading);
   margin: 0 0 12px;
-}
-
-h1 {
-  text-align: center;
 }
 
 p {
@@ -54,26 +61,25 @@ li {
   border-radius: 8px;
   padding: 16px;
   margin-bottom: 16px;
-}
-
-input,
-select,
-button {
-  font: inherit;
-  border: 2px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--text);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
 
 input,
 select {
+  font: inherit;
+  border: 2px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
   padding: 8px 12px;
   max-width: 100%;
   box-sizing: border-box;
+  background: #ffffff;
 }
 
 button {
+  font: inherit;
+  border: 2px solid var(--border);
+  border-radius: 6px;
   min-height: 44px;
   padding: 8px 20px;
   font-weight: 600;
@@ -127,16 +133,18 @@ table {
   margin-bottom: 16px;
 }
 
-th,
+th {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  color: var(--heading);
+  background: #cfdbee;
+}
+
 td {
   text-align: left;
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
-}
-
-th {
-  color: var(--heading);
-  background: var(--soft);
 }
 
 .badge {
@@ -172,13 +180,15 @@ th {
 }
 
 .header a {
-  color: var(--text);
   text-decoration: none;
+  color: #ffffff;
 }
 
 .header a.active {
-  color: var(--accent);
   text-decoration: underline;
+  color: #ffffff;
+  text-decoration-thickness: 3px;
+  text-underline-offset: 6px;
 }
 
 .account {
@@ -186,6 +196,7 @@ th {
   align-items: center;
   gap: 12px;
   margin-left: auto;
+  color: #ffffff;
 }
 
 .bracket {
@@ -217,8 +228,8 @@ th {
   width: 100%;
   border: 2px solid var(--border);
   border-radius: 8px;
-  background: var(--soft);
   padding: 8px 12px;
+  background: #ffffff;
 }
 
 .match button {
@@ -260,45 +271,22 @@ th {
   font-weight: 700;
 }
 
-.error,
-.success {
+.error {
   padding: 8px 12px;
   border: 2px solid;
   border-radius: 6px;
   margin: 12px 0;
-}
-
-.error {
   color: #a31515;
   background: #fdecec;
 }
 
 .success {
+  padding: 8px 12px;
+  border: 2px solid;
+  border-radius: 6px;
+  margin: 12px 0;
   color: var(--accent);
   background: #e6f4ed;
-}
-
-:root {
-  --bg: #d9e2ef;
-  --soft: #edf2f9;
-}
-
-h1 {
-  color: var(--accent);
-}
-
-h2 {
-  padding-bottom: 8px;
-  border-bottom: 3px solid var(--accent);
-}
-
-input,
-select {
-  background: #ffffff;
-}
-
-.card {
-  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
 
 .card .card {
@@ -306,28 +294,9 @@ select {
   box-shadow: none;
 }
 
-th {
-  background: #cfdbee;
-}
-
-.match {
-  background: #ffffff;
-}
-
 .card:has(> .header) {
   background: var(--accent);
   border-color: var(--accent);
-}
-
-.header a,
-.header a.active,
-.account {
-  color: #ffffff;
-}
-
-.header a.active {
-  text-decoration-thickness: 3px;
-  text-underline-offset: 6px;
 }
 
 .account button {

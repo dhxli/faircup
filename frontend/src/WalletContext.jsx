@@ -1,12 +1,11 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { BrowserProvider, formatEther } from "ethers";
+import { BrowserProvider } from "ethers";
 
 const ANVIL_CHAIN_ID = 31337;
 const WalletContext = createContext(null);
 
 export function WalletProvider({ children }) {
   const [address, setAddress] = useState(null);
-  const [balance, setBalance] = useState(null);
   const [chainId, setChainId] = useState(null);
   const [error, setError] = useState(null);
   const [ready, setReady] = useState(false);
@@ -19,10 +18,8 @@ export function WalletProvider({ children }) {
       setAddress(null);
       return;
     }
-    const wei = await provider.getBalance(accounts[0]);
     const network = await provider.getNetwork();
     setAddress(accounts[0]);
-    setBalance(formatEther(wei));
     setChainId(Number(network.chainId));
   }
 
@@ -71,7 +68,7 @@ export function WalletProvider({ children }) {
   const wrongNetwork = address !== null && chainId !== ANVIL_CHAIN_ID;
 
   return (
-    <WalletContext.Provider value={{ address, balance, chainId, wrongNetwork, error, ready, connect, logout }}>
+    <WalletContext.Provider value={{ address, chainId, wrongNetwork, error, ready, connect, logout }}>
       {children}
     </WalletContext.Provider>
   );

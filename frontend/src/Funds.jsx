@@ -50,11 +50,19 @@ export default function Funds({ address, tournament, onChange }) {
   }
 
   function sponsor() {
-    if (!(Number(amount) > 0)) {
+    setMessage(null);
+    let value;
+    try {
+      value = parseEther(amount.trim());
+    } catch {
+      setError("Введите сумму обычным числом, например 0.5");
+      return;
+    }
+    if (value <= 0n) {
       setError("Укажите сумму больше нуля");
       return;
     }
-    send("sponsor", [{ value: parseEther(amount) }], "Спонсорский взнос принят");
+    send("sponsor", [{ value: value }], "Спонсорский взнос принят");
   }
 
   function cancel() {
