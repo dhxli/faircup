@@ -20,14 +20,6 @@ contract TournamentEdgeTest is Test {
         return new Tournament(organizer, trophy, FEE, START, count);
     }
 
-    function _captain(uint256 index) private returns (address) {
-        return makeAddr(vm.toString(index));
-    }
-
-    function _state(Tournament tournament) private view returns (uint256) {
-        return uint256(tournament.state());
-    }
-
     function _register(Tournament tournament, address captain, string memory name) private {
         vm.deal(captain, FEE);
         vm.prank(captain);
@@ -61,11 +53,11 @@ contract TournamentEdgeTest is Test {
         uint8 count = uint8(bound(raw, 1, 15));
         Tournament tournament = _create(16);
         for (uint256 i = 0; i < count; i++) {
-            _register(tournament, _captain(i), "team");
+            _register(tournament, makeAddr(vm.toString(i)), "team");
         }
         assertEq(tournament.prizePool(), uint256(count) * FEE);
         assertEq(address(tournament).balance, uint256(count) * FEE);
-        assertEq(_state(tournament), uint256(Tournament.State.Registration));
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
     }
 
     function testTeamNameOfUnregisteredAddressIsEmpty() public {
@@ -77,21 +69,21 @@ contract TournamentEdgeTest is Test {
         Tournament tournament = _create(16);
 
         for (uint256 i = 0; i < 15; i++) {
-            _register(tournament, _captain(i), vm.toString(i));
+            _register(tournament, makeAddr(vm.toString(i)), vm.toString(i));
         }
 
-        assertEq(_state(tournament), uint256(Tournament.State.Registration));
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
 
         _register(tournament, alice, "Falcons");
 
-        assertEq(_state(tournament), uint256(Tournament.State.Registration));
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
         assertEq(tournament.getTeams().length, 16);
         assertEq(tournament.prizePool(), 16 * FEE);
 
         vm.prank(organizer);
         tournament.start();
 
-        assertEq(_state(tournament), uint256(Tournament.State.Active));
+        assertEq(uint256(tournament.state()), uint256(Tournament.State.Active));
         assertEq(tournament.getTeams().length, 16);
     }
 
@@ -99,7 +91,7 @@ contract TournamentEdgeTest is Test {
         Tournament tournament = _create(8);
         address[] memory captains = new address[](8);
         for (uint256 i = 0; i < 8; i++) {
-            captains[i] = _captain(i);
+            captains[i] = makeAddr(vm.toString(i));
             _register(tournament, captains[i], "team");
         }
         address[] memory teams = tournament.getTeams();

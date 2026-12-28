@@ -26,11 +26,10 @@ contract EndToEndTest is Test {
     function _fill(Tournament tournament, uint8 teamCount) private returns (address[] memory captains) {
         captains = new address[](teamCount);
         for (uint256 i = 0; i < teamCount; i++) {
-            string memory name = vm.toString(i);
-            captains[i] = makeAddr(name);
+            captains[i] = makeAddr(vm.toString(i));
             vm.deal(captains[i], FEE);
             vm.prank(captains[i]);
-            tournament.register{value: FEE}(name);
+            tournament.register{value: FEE}(vm.toString(i));
         }
     }
 
@@ -53,12 +52,9 @@ contract EndToEndTest is Test {
         }
     }
 
-    function _finish(uint8 teamCount, uint256 sponsorAmount)
-        private
-        returns (Tournament tournament, address champion, address runnerUp)
-    {
-        tournament = _create(teamCount);
-        _fill(tournament, teamCount);
+    function _finish(uint8 size, uint256 sponsorAmount) private returns (Tournament, address, address) {
+        Tournament tournament = _create(size);
+        _fill(tournament, size);
 
         if (sponsorAmount > 0) {
             vm.deal(backer, sponsorAmount);
@@ -67,11 +63,13 @@ contract EndToEndTest is Test {
         }
 
         _start(tournament);
-        (champion, runnerUp) = _playAll(tournament, teamCount);
+        (address champion, address runnerUp) = _playAll(tournament, size);
 
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
         assertEq(tournament.champion(), champion);
         assertEq(tournament.runnerUp(), runnerUp);
+
+        return (tournament, champion, runnerUp);
     }
 
     function testFullTournamentWithSponsorAndPrizes() public {
