@@ -332,7 +332,7 @@
       {
         "name": "to",
         "type": "address",
-        "indexed": false,
+        "indexed": true,
         "internalType": "address"
       },
       {

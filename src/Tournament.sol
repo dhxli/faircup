@@ -46,7 +46,7 @@ contract Tournament is ReentrancyGuard {
     event TournamentFinished(address champion, address runnerUp);
     event PrizeClaimed(address indexed to, uint256 amount);
     event TournamentCancelled(address by);
-    event RefundWithdrawn(address to, uint256 amount);
+    event RefundWithdrawn(address indexed to, uint256 amount);
     event Sponsored(address indexed sponsor, uint256 amount);
 
     address public immutable organizer;
