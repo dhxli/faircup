@@ -294,7 +294,7 @@
       {
         "name": "",
         "type": "address",
-        "internalType": "contract ITrophyNFT"
+        "internalType": "contract TrophyNFT"
       }
     ],
     "stateMutability": "view"
@@ -389,7 +389,7 @@
       {
         "name": "captain",
         "type": "address",
-        "indexed": true,
+        "indexed": false,
         "internalType": "address"
       },
       {
@@ -408,7 +408,7 @@
       {
         "name": "by",
         "type": "address",
-        "indexed": true,
+        "indexed": false,
         "internalType": "address"
       }
     ],
