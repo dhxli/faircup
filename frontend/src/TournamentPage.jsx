@@ -60,7 +60,7 @@ export default function TournamentPage() {
       const provider = new BrowserProvider(window.ethereum);
       const signer = await provider.getSigner();
       const contract = new Contract(address, abi, signer);
-      const tx = await contract.start();
+      const tx = await contract.start({ gasLimit: 300000n });
       await tx.wait();
       await load();
     } catch (e) {
