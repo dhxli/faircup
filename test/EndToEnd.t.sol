@@ -26,10 +26,11 @@ contract EndToEndTest is Test {
     function _fill(Tournament tournament, uint8 teamCount) private returns (address[] memory captains) {
         captains = new address[](teamCount);
         for (uint256 i = 0; i < teamCount; i++) {
-            captains[i] = makeAddr(vm.toString(i));
+            string memory name = vm.toString(i);
+            captains[i] = makeAddr(name);
             vm.deal(captains[i], FEE);
             vm.prank(captains[i]);
-            tournament.register{value: FEE}(vm.toString(i));
+            tournament.register{value: FEE}(name);
         }
     }
 
@@ -52,25 +53,34 @@ contract EndToEndTest is Test {
         }
     }
 
-    function testFullTournamentWithSponsorAndPrizes() public {
-        Tournament tournament = _create(4);
-        _fill(tournament, 4);
+    function _finish(uint8 teamCount, uint256 sponsorAmount)
+        private
+        returns (Tournament tournament, address champion, address runnerUp)
+    {
+        tournament = _create(teamCount);
+        _fill(tournament, teamCount);
 
-        vm.deal(backer, 2 ether);
-        vm.prank(backer);
-        tournament.sponsor{value: 2 ether}();
+        if (sponsorAmount > 0) {
+            vm.deal(backer, sponsorAmount);
+            vm.prank(backer);
+            tournament.sponsor{value: sponsorAmount}();
+        }
 
         _start(tournament);
-        (address champion, address runnerUp) = _playAll(tournament, 4);
+        (champion, runnerUp) = _playAll(tournament, teamCount);
 
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
         assertEq(tournament.champion(), champion);
         assertEq(tournament.runnerUp(), runnerUp);
+    }
+
+    function testFullTournamentWithSponsorAndPrizes() public {
+        (Tournament tournament, address champion, address runnerUp) = _finish(4, 2 ether);
 
         TrophyNFT trophy = TrophyNFT(address(factory.trophy()));
         assertEq(trophy.ownerOf(0), champion);
 
-        uint256 pool = 6 ether;
+        uint256 pool = 4 * FEE + 2 ether;
 
         vm.prank(champion);
         tournament.claimPrize();
@@ -87,15 +97,7 @@ contract EndToEndTest is Test {
         uint8[3] memory sizes = [uint8(4), 8, 16];
 
         for (uint256 i = 0; i < sizes.length; i++) {
-            Tournament tournament = _create(sizes[i]);
-            _fill(tournament, sizes[i]);
-
-            _start(tournament);
-            (address champion, address runnerUp) = _playAll(tournament, sizes[i]);
-
-            assertEq(uint256(tournament.state()), uint256(Tournament.State.Finished));
-            assertEq(tournament.champion(), champion);
-            assertEq(tournament.runnerUp(), runnerUp);
+            _finish(sizes[i], 0);
         }
     }
 
