@@ -5,7 +5,7 @@ import trophyAbi from "./abi/TrophyNFT.json";
 import { FACTORY_ADDRESS } from "./config";
 import getStatus from "./status";
 
-async function loadTrophies(trophy, account) {
+export async function loadTrophies(trophy, account) {
   const transfers = await trophy.queryFilter(trophy.filters.Transfer(null, account));
   const ids = new Set(transfers.map((event) => event.args.tokenId));
   const trophies = [];
@@ -14,7 +14,7 @@ async function loadTrophies(trophy, account) {
     if (await trophy.ownerOf(id) !== account) continue;
     const uri = await trophy.tokenURI(id);
     const metadata = JSON.parse(atob(uri.split(",")[1]));
-    trophies.push({ id: id.toString(), name: metadata.name });
+    trophies.push({ id: id.toString(), name: metadata.name, description: metadata.description });
   }
 
   return trophies;

@@ -3,11 +3,11 @@ import { BrowserProvider, Contract } from "ethers";
 import abi from "./abi/Tournament.json";
 import trophyAbi from "./abi/TrophyNFT.json";
 import shortAddress from "./shortAddress";
+import { loadTrophies } from "./loadProfile";
 
 export default function Prize({ address, tournament }) {
   const [account, setAccount] = useState("");
   const [trophies, setTrophies] = useState([]);
-  const [balance, setBalance] = useState(0);
   const [message, setMessage] = useState(null);
   const [championClaimed, setChampionClaimed] = useState(false);
   const [runnerUpClaimed, setRunnerUpClaimed] = useState(false);
@@ -23,15 +23,7 @@ export default function Prize({ address, tournament }) {
       const runnerUpEvents = await contract.queryFilter(contract.filters.PrizeClaimed(tournament.runnerUp));
       setRunnerUpClaimed(runnerUpEvents.length > 0);
       const trophy = new Contract(await contract.trophy(), trophyAbi, provider);
-      setBalance(Number(await trophy.balanceOf(tournament.champion)));
-      const events = await trophy.queryFilter(trophy.filters.Transfer(null, tournament.champion));
-      const list = [];
-      for (const event of events) {
-        const uri = await trophy.tokenURI(event.args.tokenId);
-        const metadata = JSON.parse(atob(uri.split(",")[1]));
-        list.push({ id: Number(event.args.tokenId), name: metadata.name, description: metadata.description });
-      }
-      setTrophies(list);
+      setTrophies(await loadTrophies(trophy, tournament.champion));
     } catch (e) {
       setMessage("Не удалось загрузить кубок: " + (e.shortMessage || e.message));
     }
@@ -101,7 +93,7 @@ export default function Prize({ address, tournament }) {
       </table>
       {canClaim && <button onClick={claim}>Забрать приз</button>}
       {message && <p className={message === "Приз получен" ? "success" : "error"}>{message}</p>}
-      <p>Кубков у победителя: {balance}</p>
+      <p>Кубков у победителя: {trophies.length}</p>
       {trophies.map((item) => (
         <p key={item.id}>
           {item.name}: {item.description}
