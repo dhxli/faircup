@@ -81,7 +81,7 @@ contract TournamentTest is Test {
 
     function testRegisterStoresCaptainNameAndFee() public {
         vm.warp(DEADLINE - 1);
-        vm.expectEmit(true, false, false, true, address(tournament));
+        vm.expectEmit(address(tournament));
         emit Tournament.TeamRegistered(alice, "Falcons");
         _register(alice, "Falcons");
 
@@ -140,7 +140,7 @@ contract TournamentTest is Test {
         _register(carol, "Wolves");
         assertEq(uint256(tournament.state()), uint256(Tournament.State.Registration));
 
-        vm.expectEmit(true, false, false, true, address(tournament));
+        vm.expectEmit(address(tournament));
         emit Tournament.TeamRegistered(dan, "Lions");
         _register(dan, "Lions");
 
@@ -377,13 +377,13 @@ contract TournamentTest is Test {
         address[] memory teams = _finishTournament();
         assertEq(address(tournament).balance, 4 ether);
 
-        vm.expectEmit(true, false, false, true, address(tournament));
+        vm.expectEmit(address(tournament));
         emit Tournament.PrizeClaimed(teams[0], 2.8 ether);
         vm.prank(teams[0]);
         tournament.claimPrize();
         assertEq(teams[0].balance, 2.8 ether);
 
-        vm.expectEmit(true, false, false, true, address(tournament));
+        vm.expectEmit(address(tournament));
         emit Tournament.PrizeClaimed(teams[2], 1.2 ether);
         vm.prank(teams[2]);
         tournament.claimPrize();
@@ -494,11 +494,7 @@ contract TournamentTest is Test {
         vm.prank(sponsor);
         tournament.sponsor{value: 1 ether}();
 
-        vm.startPrank(organizer);
-        tournament.reportResult(0, teams[0]);
-        tournament.reportResult(1, teams[2]);
-        tournament.reportResult(2, teams[0]);
-        vm.stopPrank();
+        _playFourTeamBracket(teams);
 
         vm.prank(teams[0]);
         tournament.claimPrize();
@@ -542,7 +538,7 @@ contract TournamentTest is Test {
         assertEq(address(tournament).balance, 0);
     }
 
-    function testFuzzPrizePayoutsDoNotExceedPrizePool(uint256 sponsorAmount) public {
+    function testFuzzFinalistsReceiveEntirePrizePool(uint256 sponsorAmount) public {
         vm.assume(sponsorAmount > 0 && sponsorAmount <= 100 ether);
 
         address[] memory teams = _startTournament(4);
@@ -553,11 +549,7 @@ contract TournamentTest is Test {
         vm.prank(sponsor);
         tournament.sponsor{value: sponsorAmount}();
 
-        vm.startPrank(organizer);
-        tournament.reportResult(0, teams[0]);
-        tournament.reportResult(1, teams[2]);
-        tournament.reportResult(2, teams[0]);
-        vm.stopPrank();
+        _playFourTeamBracket(teams);
 
         vm.prank(teams[0]);
         tournament.claimPrize();
@@ -566,7 +558,7 @@ contract TournamentTest is Test {
         tournament.claimPrize();
 
         uint256 totalPayout = teams[0].balance + teams[2].balance;
-        assertLe(totalPayout, tournament.prizePool());
+        assertEq(totalPayout, tournament.prizePool());
     }
 
     function testSponsorCannotRefundTwice() public {
@@ -589,7 +581,7 @@ contract TournamentTest is Test {
 
     function testOrganizerCancelsDuringRegistration() public {
         _register(alice, "Falcons");
-        vm.expectEmit(true, false, false, false, address(tournament));
+        vm.expectEmit(address(tournament));
         emit Tournament.TournamentCancelled(organizer);
         vm.prank(organizer);
         tournament.cancel();
@@ -660,7 +652,7 @@ contract TournamentTest is Test {
         vm.prank(organizer);
         tournament.cancel();
 
-        vm.expectEmit(true, false, false, true, address(tournament));
+        vm.expectEmit(address(tournament));
         emit Tournament.RefundWithdrawn(alice, FEE);
         vm.prank(alice);
         tournament.withdrawRefund();
@@ -720,12 +712,16 @@ contract TournamentTest is Test {
 
     function _finishTournament() private returns (address[] memory) {
         address[] memory teams = _startTournament(4);
+        _playFourTeamBracket(teams);
+        return teams;
+    }
+
+    function _playFourTeamBracket(address[] memory teams) private {
         vm.startPrank(organizer);
         tournament.reportResult(0, teams[0]);
         tournament.reportResult(1, teams[2]);
         tournament.reportResult(2, teams[0]);
         vm.stopPrank();
-        return teams;
     }
 
     function _fillTournament(uint8 size) private {

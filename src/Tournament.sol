@@ -3,11 +3,7 @@ pragma solidity 0.8.26;
 
 import {Address} from "@openzeppelin/contracts/utils/Address.sol";
 import {ReentrancyGuard} from "@openzeppelin/contracts/utils/ReentrancyGuard.sol";
-import {Math} from "@openzeppelin/contracts/utils/math/Math.sol";
-
-interface ITrophyNFT {
-    function mint(address to) external returns (uint256);
-}
+import {TrophyNFT} from "./TrophyNFT.sol";
 
 contract Tournament is ReentrancyGuard {
     enum State {
@@ -44,17 +40,17 @@ contract Tournament is ReentrancyGuard {
     error ZeroSponsorshipAmount();
     error SponsorshipClosed();
 
-    event TeamRegistered(address indexed captain, string teamName);
+    event TeamRegistered(address captain, string teamName);
     event TournamentStarted();
     event ResultReported(uint8 matchId, address winner);
     event TournamentFinished(address champion, address runnerUp);
     event PrizeClaimed(address indexed to, uint256 amount);
-    event TournamentCancelled(address indexed by);
-    event RefundWithdrawn(address indexed to, uint256 amount);
+    event TournamentCancelled(address by);
+    event RefundWithdrawn(address to, uint256 amount);
     event Sponsored(address indexed sponsor, uint256 amount);
 
     address public immutable organizer;
-    ITrophyNFT public immutable trophy;
+    TrophyNFT public immutable trophy;
     uint256 public immutable entryFee;
     uint64 public immutable startTime;
     uint64 public immutable registrationDeadline;
@@ -78,7 +74,7 @@ contract Tournament is ReentrancyGuard {
         if (maxTeams_ != 4 && maxTeams_ != 8 && maxTeams_ != 16) revert InvalidTeamCount();
 
         organizer = organizer_;
-        trophy = ITrophyNFT(trophy_);
+        trophy = TrophyNFT(trophy_);
         entryFee = entryFee_;
         startTime = startTime_;
         registrationDeadline = startTime_ - 3 hours;
@@ -90,7 +86,7 @@ contract Tournament is ReentrancyGuard {
         }
     }
 
-    function register(string calldata teamName) external payable nonReentrant {
+    function register(string calldata teamName) external payable {
         if (state != State.Registration || block.timestamp >= registrationDeadline || teams.length >= maxTeams) {
             revert RegistrationClosed();
         }
@@ -109,7 +105,8 @@ contract Tournament is ReentrancyGuard {
         if (block.timestamp < startTime && msg.sender != organizer) revert NotOrganizer();
 
         for (uint256 i = teams.length - 1; i > 0; i--) {
-            uint256 j = uint256(keccak256(abi.encode(block.prevrandao, block.timestamp, address(this), i))) % (i + 1);
+            bytes32 hash = keccak256(abi.encode(block.prevrandao, block.timestamp, address(this), i));
+            uint256 j = uint256(hash) % (i + 1);
             (teams[i], teams[j]) = (teams[j], teams[i]);
         }
 
@@ -121,7 +118,7 @@ contract Tournament is ReentrancyGuard {
         emit TournamentStarted();
     }
 
-    function sponsor() external payable nonReentrant {
+    function sponsor() external payable {
         if (state != State.Registration && state != State.Active) revert SponsorshipClosed();
         if (msg.value == 0) revert ZeroSponsorshipAmount();
 
@@ -174,7 +171,7 @@ contract Tournament is ReentrancyGuard {
         if (msg.sender != champion && msg.sender != runnerUp) revert NotFinalist();
         if (prizeClaimed[msg.sender]) revert PrizeAlreadyClaimed();
 
-        uint256 championPrize = Math.mulDiv(prizePool, 70, 100);
+        uint256 championPrize = prizePool * 70 / 100;
         uint256 amount = msg.sender == champion ? championPrize : prizePool - championPrize;
         prizeClaimed[msg.sender] = true;
         emit PrizeClaimed(msg.sender, amount);

@@ -14,7 +14,7 @@
         "internalType": "uint256"
       },
       {
-        "name": "registrationDeadline",
+        "name": "startTime",
         "type": "uint64",
         "internalType": "uint64"
       },
