@@ -5,6 +5,7 @@ import abi from "./abi/Tournament.json";
 import { useWallet } from "./WalletContext";
 import Bracket from "./Bracket";
 import Prize from "./Prize";
+import Funds from "./Funds";
 import shortAddress from "./shortAddress";
 import getStatus from "./status";
 
@@ -96,6 +97,7 @@ export default function TournamentPage() {
       {isFull && timeCame && <button onClick={start}>Запустить</button>}
       {canRegister && <p><Link to={"/tournaments/" + address + "/register"}>Зарегистрироваться</Link></p>}
       {tournament.state === 2 && <Prize address={address} tournament={tournament} />}
+      <Funds address={address} tournament={tournament} onChange={load} />
       <p>Команды ({tournament.teams.length} из {tournament.maxTeams}):</p>
       <table>
         <thead>
