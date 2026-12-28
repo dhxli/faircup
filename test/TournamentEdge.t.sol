@@ -6,7 +6,7 @@ import {Tournament} from "../src/Tournament.sol";
 
 contract TournamentEdgeTest is Test {
     uint256 private constant FEE = 1 ether;
-    uint64 private constant DEADLINE = 2 days;
+    uint64 private constant START = 2 days;
 
     address private organizer = makeAddr("organizer");
     address private trophy = makeAddr("trophy");
@@ -17,7 +17,7 @@ contract TournamentEdgeTest is Test {
     }
 
     function _create(uint8 count) private returns (Tournament) {
-        return new Tournament(organizer, trophy, FEE, DEADLINE, count);
+        return new Tournament(organizer, trophy, FEE, START, count);
     }
 
     function _register(Tournament tournament, address captain, string memory name) private {
@@ -26,16 +26,12 @@ contract TournamentEdgeTest is Test {
         tournament.register{value: FEE}(name);
     }
 
-    function testConstructorRejectsTeamCountsBelowFour() public {
-        vm.expectRevert(Tournament.InvalidTeamCount.selector);
-        _create(0);
-        vm.expectRevert(Tournament.InvalidTeamCount.selector);
-        _create(2);
-    }
-
-    function testConstructorRejectsNonPowerOfTwoInRange() public {
-        vm.expectRevert(Tournament.InvalidTeamCount.selector);
-        _create(12);
+    function testConstructorRejectsUnsupportedTeamCounts() public {
+        uint8[6] memory invalid = [uint8(0), 2, 3, 5, 12, 17];
+        for (uint256 i = 0; i < invalid.length; i++) {
+            vm.expectRevert(Tournament.InvalidTeamCount.selector);
+            _create(invalid[i]);
+        }
     }
 
     function testFuzzConstructorRejectsUnsupportedTeamCount(uint8 count) public {
@@ -53,8 +49,8 @@ contract TournamentEdgeTest is Test {
         tournament.register{value: value}("Falcons");
     }
 
-    function testFuzzPrizePoolGrowsWithEachRegistration(uint8 count) public {
-        count = uint8(bound(count, 1, 15));
+    function testFuzzPrizePoolGrowsWithEachRegistration(uint8 raw) public {
+        uint8 count = uint8(bound(raw, 1, 15));
         Tournament tournament = _create(16);
         for (uint256 i = 0; i < count; i++) {
             _register(tournament, makeAddr(vm.toString(i)), "team");
