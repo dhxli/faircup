@@ -103,8 +103,3 @@ npm run dev
 - `frontend` клиент на React
 - `docs` документация
 - `.github/workflows/ci.yml` и `ci/check_coverage.py` проверки в GitHub Actions
-
-Как всё устроено, написано в [docs/architecture.md](docs/architecture.md).
-
-## Как мы работаем с Git
-В main напрямую ничего не пушим. Каждый работает в своей ветке (`feat/фамилия-задача`) и открывает Pull Request. В main он попадает только после того, как CI прошёл.
