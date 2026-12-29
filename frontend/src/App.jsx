@@ -13,7 +13,7 @@ import RegisterTeam from "./RegisterTeam";
 function App() {
   return (
     <WalletProvider>
-      <BrowserRouter>
+      <BrowserRouter basename="/faircup">
         <h1>FairCup</h1>
         <Header />
         <Routes>
