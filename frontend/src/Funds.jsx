@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
-import { BrowserProvider, Contract, formatEther, parseEther } from "ethers";
+import { Contract, formatEther, parseEther } from "ethers";
 import abi from "./abi/Tournament.json";
 import { useWallet } from "./WalletContext";
 
 const TIMEOUT = 14 * 24 * 60 * 60;
 
 export default function Funds({ address, tournament, onChange }) {
-  const { address: account } = useWallet();
+  const { address: account, provider, getSigner } = useWallet();
   const [amount, setAmount] = useState("");
   const [refund, setRefund] = useState(0n);
   const [message, setMessage] = useState(null);
@@ -16,7 +16,6 @@ export default function Funds({ address, tournament, onChange }) {
     setRefund(0n);
     if (tournament.state !== 3 || !account) return;
     try {
-      const provider = new BrowserProvider(window.ethereum);
       const contract = new Contract(address, abi, provider);
       const events = await contract.queryFilter(contract.filters.RefundWithdrawn(account));
       if (events.length > 0) return;
@@ -32,8 +31,7 @@ export default function Funds({ address, tournament, onChange }) {
     setMessage(null);
     setError(null);
     try {
-      const provider = new BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
+      const signer = await getSigner();
       const contract = new Contract(address, abi, signer);
       await contract[method].staticCall(...args);
       const tx = await contract[method](...args);

@@ -18,7 +18,7 @@ function App() {
         <Header />
         <Routes>
           <Route path="/tournaments/:address" element={<ProtectedRoute><TournamentPage /></ProtectedRoute>} />
-          <Route path="/tournaments/:address/register" element={<RegisterTeam />} />
+          <Route path="/tournaments/:address/register" element={<ProtectedRoute><RegisterTeam /></ProtectedRoute>} />
           <Route path="/login" element={<Login />} />
           <Route path="/" element={<ProtectedRoute><Home /></ProtectedRoute>} />
           <Route path="/tournaments" element={<ProtectedRoute><Tournaments /></ProtectedRoute>} />

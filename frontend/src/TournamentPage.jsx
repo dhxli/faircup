@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { BrowserProvider, Contract, formatEther } from "ethers";
+import { Contract, formatEther } from "ethers";
 import abi from "./abi/Tournament.json";
 import { useWallet } from "./WalletContext";
 import Bracket from "./Bracket";
@@ -11,7 +11,7 @@ import getStatus from "./status";
 
 export default function TournamentPage() {
   const { address } = useParams();
-  const { address: account } = useWallet();
+  const { address: account, provider, getSigner } = useWallet();
   const [tournament, setTournament] = useState(null);
   const [error, setError] = useState(null);
   const [startError, setStartError] = useState(null);
@@ -19,7 +19,6 @@ export default function TournamentPage() {
   async function load() {
     setError(null);
     try {
-      const provider = new BrowserProvider(window.ethereum);
       const contract = new Contract(address, abi, provider);
       const state = await contract.state();
       const entryFee = await contract.entryFee();
@@ -57,8 +56,7 @@ export default function TournamentPage() {
   async function start() {
     setStartError(null);
     try {
-      const provider = new BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
+      const signer = await getSigner();
       const contract = new Contract(address, abi, signer);
       const tx = await contract.start({ gasLimit: 1_000_000n });
       await tx.wait();

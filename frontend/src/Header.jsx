@@ -3,8 +3,7 @@ import { useWallet } from "./WalletContext";
 import shortAddress from "./shortAddress";
 
 export default function Header() {
-  const { address, chainId, wrongNetwork, logout } = useWallet();
-
+  const { address, chainId, wallet, logout } = useWallet();
   return (
     <div className="card">
       <nav className="header">
@@ -13,14 +12,11 @@ export default function Header() {
         <NavLink to="/profile">Личный кабинет</NavLink>
         {address && (
           <div className="account">
-            <span title={address}>{shortAddress(address)}</span>
+            <span title={address}>{wallet.info.name} · {shortAddress(address)} · {chainId}</span>
             <button onClick={logout}>Выйти</button>
           </div>
         )}
       </nav>
-      {wrongNetwork && (
-        <p className="error">Выбрана не та сеть (chainId {chainId}). Переключитесь на Anvil (31337).</p>
-      )}
     </div>
   );
 }

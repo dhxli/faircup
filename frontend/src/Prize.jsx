@@ -1,12 +1,13 @@
+import { useWallet } from "./WalletContext";
 import { useState, useEffect } from "react";
-import { BrowserProvider, Contract } from "ethers";
+import { Contract } from "ethers";
 import abi from "./abi/Tournament.json";
 import trophyAbi from "./abi/TrophyNFT.json";
 import shortAddress from "./shortAddress";
 import { loadTrophies } from "./loadProfile";
 
 export default function Prize({ address, tournament }) {
-  const [account, setAccount] = useState("");
+  const { address: account, provider, getSigner } = useWallet();
   const [trophies, setTrophies] = useState([]);
   const [message, setMessage] = useState(null);
   const [championClaimed, setChampionClaimed] = useState(false);
@@ -14,9 +15,6 @@ export default function Prize({ address, tournament }) {
 
   async function load() {
     try {
-      const provider = new BrowserProvider(window.ethereum);
-      const accounts = await provider.send("eth_accounts", []);
-      setAccount(accounts.length > 0 ? accounts[0].toLowerCase() : "");
       const contract = new Contract(address, abi, provider);
       const championEvents = await contract.queryFilter(contract.filters.PrizeClaimed(tournament.champion));
       setChampionClaimed(championEvents.length > 0);
@@ -32,8 +30,7 @@ export default function Prize({ address, tournament }) {
   async function claim() {
     setMessage(null);
     try {
-      const provider = new BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
+      const signer = await getSigner();
       const contract = new Contract(address, abi, signer);
       await contract.claimPrize.staticCall();
       const tx = await contract.claimPrize();
@@ -61,8 +58,8 @@ export default function Prize({ address, tournament }) {
   }, [tournament]);
 
   const canClaim =
-    (account === tournament.champion.toLowerCase() && !championClaimed) ||
-    (account === tournament.runnerUp.toLowerCase() && !runnerUpClaimed);
+    (account === tournament.champion && !championClaimed) ||
+    (account === tournament.runnerUp && !runnerUpClaimed);
 
   return (
     <div className="card">

@@ -1,6 +1,7 @@
+import { useWallet } from "./WalletContext";
 import { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { BrowserProvider, Contract, formatEther } from "ethers";
+import { Contract, formatEther } from "ethers";
 import factoryAbi from "./abi/TournamentFactory.json";
 import tournamentAbi from "./abi/Tournament.json";
 import { FACTORY_ADDRESS } from "./config";
@@ -8,13 +9,13 @@ import shortAddress from "./shortAddress";
 import getStatus from "./status";
 
 export default function Tournaments() {
+  const { provider } = useWallet();
   const [tournaments, setTournaments] = useState([]);
   const [error, setError] = useState(null);
 
   async function load() {
     setError(null);
     try {
-      const provider = new BrowserProvider(window.ethereum);
       const factory = new Contract(FACTORY_ADDRESS, factoryAbi, provider);
       const addresses = await factory.getTournaments();
       const list = [];

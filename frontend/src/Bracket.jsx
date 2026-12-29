@@ -1,19 +1,17 @@
+import { useWallet } from "./WalletContext";
 import { useState, useEffect } from "react";
-import { BrowserProvider, Contract, ZeroAddress } from "ethers";
+import { Contract, ZeroAddress } from "ethers";
 import abi from "./abi/Tournament.json";
 
 export default function Bracket({ address, tournament, onReport }) {
+  const { address: account, provider, getSigner } = useWallet();
   const [rounds, setRounds] = useState([]);
-  const [isOrganizer, setIsOrganizer] = useState(false);
+  const isOrganizer = account === tournament.organizer;
   const [error, setError] = useState(null);
 
   async function load() {
     try {
-      const provider = new BrowserProvider(window.ethereum);
       const contract = new Contract(address, abi, provider);
-      const organizer = await contract.organizer();
-      const accounts = await provider.send("eth_accounts", []);
-      setIsOrganizer(accounts.length > 0 && accounts[0].toLowerCase() === organizer.toLowerCase());
       const list = [];
       let matchId = 0;
       for (let size = tournament.maxTeams / 2; size >= 1; size = size / 2) {
@@ -35,8 +33,7 @@ export default function Bracket({ address, tournament, onReport }) {
     if (!window.confirm("Победил " + teamName(winner) + "? Результат нельзя изменить.")) return;
     setError(null);
     try {
-      const provider = new BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
+      const signer = await getSigner();
       const contract = new Contract(address, abi, signer);
       const tx = await contract.reportResult(matchId, winner);
       await tx.wait();
