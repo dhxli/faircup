@@ -1,6 +1,7 @@
+import { useWallet } from "./WalletContext";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BrowserProvider, Contract, parseEther } from "ethers";
+import { Contract, parseEther } from "ethers";
 import factoryAbi from "./abi/TournamentFactory.json";
 import { FACTORY_ADDRESS } from "./config";
 
@@ -11,6 +12,7 @@ function localDateTime(timestamp) {
 }
 
 export default function CreateTournament() {
+  const { getSigner } = useWallet();
   const navigate = useNavigate();
   const [entryFee, setEntryFee] = useState("0.01");
   const [startTime, setStartTime] = useState(
@@ -38,8 +40,7 @@ export default function CreateTournament() {
 
     try {
       setLoading(true);
-      const provider = new BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
+      const signer = await getSigner();
       const factory = new Contract(FACTORY_ADDRESS, factoryAbi, signer);
 
       const tx = await factory.createTournament(
@@ -73,7 +74,7 @@ export default function CreateTournament() {
       navigate("/tournaments/" + tournamentAddress);
     } catch (e) {
       if (e.code === "ACTION_REJECTED") {
-        setError("Транзакция отклонена в MetaMask.");
+        setError("Транзакция отклонена в кошельке.");
       } else {
         setError(e.shortMessage || e.reason || e.message || "Не удалось создать турнир.");
       }

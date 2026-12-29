@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { BrowserProvider, formatEther } from "ethers";
+import { formatEther } from "ethers";
 import { useWallet } from "./WalletContext";
 import loadProfile from "./loadProfile";
 import shortAddress from "./shortAddress";
@@ -50,6 +50,7 @@ function TournamentHistory({ tournaments }) {
 }
 
 function WalletProfile({ address }) {
+  const { provider } = useWallet();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState(false);
   const [refresh, setRefresh] = useState(0);
@@ -58,7 +59,7 @@ function WalletProfile({ address }) {
     let active = true;
     async function load() {
       try {
-        const data = await loadProfile(new BrowserProvider(window.ethereum), address);
+        const data = await loadProfile(provider, address);
         if (active) setProfile(data);
       } catch {
         if (active) setError(true);
@@ -66,7 +67,7 @@ function WalletProfile({ address }) {
     }
     load();
     return () => { active = false; };
-  }, [address, refresh]);
+  }, [address, refresh, provider]);
 
   function reload() {
     setProfile(null);
@@ -82,7 +83,7 @@ function WalletProfile({ address }) {
           <button onClick={reload} disabled={!profile && !error}>Обновить</button>
         </div>
         <p>Кошелёк <code>{address}</code></p>
-        {error && <p className="error" role="alert">Не удалось загрузить данные. Проверьте подключение к Anvil и нажмите «Обновить».</p>}
+        {error && <p className="error" role="alert">Не удалось загрузить данные. Проверьте подключение к сети и нажмите «Обновить».</p>}
         {!profile && !error && <p role="status">Загружаем статистику…</p>}
         {profile && (
           <dl className="profile-stats">
@@ -111,7 +112,6 @@ function WalletProfile({ address }) {
 }
 
 export default function Profile() {
-  const { address, wrongNetwork } = useWallet();
-  if (wrongNetwork) return <div className="card"><h2>Личный кабинет</h2><p>Статистика доступна в сети Anvil.</p></div>;
+  const { address } = useWallet();
   return <WalletProfile key={address} address={address} />;
 }

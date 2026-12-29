@@ -1,10 +1,20 @@
-import { Navigate } from "react-router-dom";
+import { Fragment } from "react";
+import { Navigate, useLocation } from "react-router-dom";
 import { useWallet } from "./WalletContext";
+import { NETWORK_NAME, CHAIN_ID } from "./config";
 
 export default function ProtectedRoute({ children }) {
-  const { address, ready } = useWallet();
-
-  if (!ready) return <p>Загрузка...</p>;
-  if (!address) return <Navigate to="/login" replace />;
-  return children;
+  const { address, chainId, wrongNetwork, switchNetwork, error } = useWallet();
+  const location = useLocation();
+  if (!address) return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  if (wrongNetwork) {
+    return (
+      <div className="card">
+        <p>Нужна сеть {NETWORK_NAME} ({CHAIN_ID}). Сейчас выбрана сеть {chainId}.</p>
+        <button onClick={switchNetwork}>Переключить сеть</button>
+        {error && <p className="error">{error}</p>}
+      </div>
+    );
+  }
+  return <Fragment key={address + "-" + chainId}>{children}</Fragment>;
 }

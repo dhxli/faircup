@@ -1,12 +1,12 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { BrowserProvider, Contract, formatEther } from "ethers";
+import { Contract, formatEther } from "ethers";
 import abi from "./abi/Tournament.json";
 import { useWallet } from "./WalletContext";
 
 export default function RegisterTeam() {
   const { address } = useParams();
-  const { address: account, connect } = useWallet();
+  const { address: account, provider, getSigner } = useWallet();
   const navigate = useNavigate();
   const [info, setInfo] = useState(null);
   const [teamName, setTeamName] = useState("");
@@ -14,7 +14,6 @@ export default function RegisterTeam() {
 
   async function load() {
     try {
-      const provider = new BrowserProvider(window.ethereum);
       const contract = new Contract(address, abi, provider);
       const entryFee = await contract.entryFee();
       const deadline = await contract.registrationDeadline();
@@ -27,8 +26,7 @@ export default function RegisterTeam() {
   async function register() {
     setError(null);
     try {
-      const provider = new BrowserProvider(window.ethereum);
-      const signer = await provider.getSigner();
+      const signer = await getSigner();
       const contract = new Contract(address, abi, signer);
       await contract.register.staticCall(teamName, { value: info.entryFee });
       const tx = await contract.register(teamName, { value: info.entryFee });
@@ -50,15 +48,6 @@ export default function RegisterTeam() {
   useEffect(() => {
     if (account) load();
   }, [address, account]);
-
-  if (!account) {
-    return (
-      <div className="card">
-        <p>Чтобы зарегистрировать команду, подключите кошелёк.</p>
-        <button onClick={connect}>Подключить кошелёк</button>
-      </div>
-    );
-  }
 
   return (
     <div className="card">
