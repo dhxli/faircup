@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { HashRouter, Routes, Route } from "react-router-dom";
 import { WalletProvider } from "./WalletContext";
 import Header from "./Header";
 import ProtectedRoute from "./ProtectedRoute";
@@ -13,7 +13,7 @@ import RegisterTeam from "./RegisterTeam";
 function App() {
   return (
     <WalletProvider>
-      <BrowserRouter basename="/faircup">
+      <HashRouter>
         <h1>FairCup</h1>
         <Header />
         <Routes>
@@ -25,7 +25,7 @@ function App() {
           <Route path="/tournaments/new" element={<ProtectedRoute><CreateTournament /></ProtectedRoute>} />
           <Route path="/profile" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
         </Routes>
-      </BrowserRouter>
+      </HashRouter>
     </WalletProvider>
   );
 }

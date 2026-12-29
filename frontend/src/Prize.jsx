@@ -1,3 +1,4 @@
+import { eventsFor } from "./events";
 import { useWallet } from "./WalletContext";
 import { useState, useEffect } from "react";
 import { Contract } from "ethers";
@@ -16,9 +17,9 @@ export default function Prize({ address, tournament }) {
   async function load() {
     try {
       const contract = new Contract(address, abi, provider);
-      const championEvents = await contract.queryFilter(contract.filters.PrizeClaimed(tournament.champion));
+      const championEvents = await eventsFor(contract, contract.filters.PrizeClaimed(tournament.champion));
       setChampionClaimed(championEvents.length > 0);
-      const runnerUpEvents = await contract.queryFilter(contract.filters.PrizeClaimed(tournament.runnerUp));
+      const runnerUpEvents = await eventsFor(contract, contract.filters.PrizeClaimed(tournament.runnerUp));
       setRunnerUpClaimed(runnerUpEvents.length > 0);
       const trophy = new Contract(await contract.trophy(), trophyAbi, provider);
       setTrophies(await loadTrophies(trophy, tournament.champion));
