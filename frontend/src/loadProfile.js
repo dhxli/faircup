@@ -1,3 +1,4 @@
+import { eventsFor } from "./events";
 import { Contract, getAddress } from "ethers";
 import factoryAbi from "./abi/TournamentFactory.json";
 import tournamentAbi from "./abi/Tournament.json";
@@ -6,7 +7,7 @@ import { FACTORY_ADDRESS } from "./config";
 import getStatus from "./status";
 
 export async function loadTrophies(trophy, account) {
-  const transfers = await trophy.queryFilter(trophy.filters.Transfer(null, account));
+  const transfers = await eventsFor(trophy, trophy.filters.Transfer(null, account));
   const ids = new Set(transfers.map((event) => event.args.tokenId));
   const trophies = [];
 
@@ -24,7 +25,7 @@ async function loadTournament(contract, account) {
   const [organizer, teams, donations] = await Promise.all([
     contract.organizer(),
     contract.getTeams(),
-    contract.queryFilter(contract.filters.Sponsored(account)),
+    eventsFor(contract, contract.filters.Sponsored(account)),
   ]);
 
   const captain = teams.includes(account);
@@ -55,7 +56,7 @@ async function loadTournament(contract, account) {
   if (account !== champion && account !== runnerUp) return item;
 
   item.place = account === champion ? 1 : 2;
-  const claims = await contract.queryFilter(contract.filters.PrizeClaimed(account));
+  const claims = await eventsFor(contract, contract.filters.PrizeClaimed(account));
   if (claims.length) {
     item.received = claims[0].args.amount;
   } else {

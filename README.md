@@ -11,7 +11,7 @@
 - Контракт `TournamentFactory`: создаёт турниры и хранит их список.
 - Контракт `TrophyNFT`: NFT-кубок победителю, метаданные хранятся в самом контракте.
 - 74 теста на Foundry, в том числе fuzz-тесты и сквозные сценарии. Контракты покрыты тестами на 100% по строкам.
-- Клиент на React: подключение MetaMask, список и создание турниров, страница турнира с сеткой, ввод результатов, получение приза и NFT.
+- Клиент на React: выбор MetaMask, Rabby или Zerion, список и создание турниров, страница турнира с сеткой, ввод результатов, получение приза и NFT.
 - CI в GitHub Actions: форматирование, сборка, тесты и проверка, что покрытие не ниже 75%.
 - Скрипт локального демо, который проводит турнир целиком.
 
@@ -19,7 +19,7 @@
 - Результаты матчей вносит организатор, ему нужно доверять. Споров и арбитра нет.
 - Взнос только в ETH.
 - Спонсорство, отмена и возврат есть в контракте, но кнопок для них в клиенте нет. Их можно вызвать командами `cast` (см. docs/demo.html, если файл лежит в репозитории, или памятку команды).
-- Проект рассчитан на локальную сеть Anvil.
+- [Сайт проекта](https://dhxli.github.io/faircup/) использует Ethereum Sepolia. [Настройка сети и фабрики](frontend/README.md). Локально можно использовать Anvil.
 
 ## Что нужно поставить
 Git, Foundry, Node.js и расширение MetaMask. Команды запускаем в Git Bash или терминале WSL Ubuntu.
@@ -81,10 +81,10 @@ forge script script/Demo.s.sol:Demo --rpc-url http://127.0.0.1:8545 --broadcast
 
 ```
 ADDR=$(forge create src/TournamentFactory.sol:TournamentFactory --rpc-url http://127.0.0.1:8545 --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 --broadcast | grep "Deployed to" | awk '{print $3}')
-echo "export const FACTORY_ADDRESS = \"$ADDR\";" > frontend/src/config.js
+echo "VITE_ANVIL_FACTORY=$ADDR" > frontend/.env.development.local
 ```
 
-Запускаем клиент и открываем http://localhost:5173:
+Запускаем клиент и открываем http://localhost:5173/faircup/
 
 ```
 cd frontend

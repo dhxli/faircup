@@ -1,3 +1,4 @@
+import { eventsFor } from "./events";
 import { useState, useEffect } from "react";
 import { Contract, formatEther, parseEther } from "ethers";
 import abi from "./abi/Tournament.json";
@@ -17,7 +18,7 @@ export default function Funds({ address, tournament, onChange }) {
     if (tournament.state !== 3 || !account) return;
     try {
       const contract = new Contract(address, abi, provider);
-      const events = await contract.queryFilter(contract.filters.RefundWithdrawn(account));
+      const events = await eventsFor(contract, contract.filters.RefundWithdrawn(account));
       if (events.length > 0) return;
       const sponsored = await contract.sponsorships(account);
       const isTeam = tournament.teams.some((team) => team.address.toLowerCase() === account.toLowerCase());

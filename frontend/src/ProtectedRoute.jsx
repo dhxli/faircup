@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import { useWallet } from "./WalletContext";
-import { NETWORK_NAME, CHAIN_ID } from "./config";
+import Setup from "./Setup";
+import { FACTORY_ADDRESS, NETWORK_NAME, CHAIN_ID } from "./config";
 
 export default function ProtectedRoute({ children }) {
   const { address, chainId, wrongNetwork, switchNetwork, error } = useWallet();
@@ -16,5 +17,6 @@ export default function ProtectedRoute({ children }) {
       </div>
     );
   }
+  if (!FACTORY_ADDRESS) return <Setup key={address} />;
   return <Fragment key={address + "-" + chainId}>{children}</Fragment>;
 }

@@ -14,7 +14,7 @@ function localDateTime(timestamp) {
 export default function CreateTournament() {
   const { getSigner } = useWallet();
   const navigate = useNavigate();
-  const [entryFee, setEntryFee] = useState("0.01");
+  const [entryFee, setEntryFee] = useState("0.001");
   const [startTime, setStartTime] = useState(
     localDateTime(Date.now() + 4 * 60 * 60 * 1000)
   );
@@ -28,7 +28,7 @@ export default function CreateTournament() {
 
     const timestamp = Math.floor(new Date(startTime).getTime() / 1000);
 
-    if (!entryFee || Number(entryFee) < 0) {
+    if (!entryFee || Number(entryFee) <= 0) {
       setError("Укажите корректный вступительный взнос.");
       return;
     }
@@ -53,6 +53,7 @@ export default function CreateTournament() {
       let tournamentAddress;
 
       for (const log of receipt.logs) {
+        if (log.address.toLowerCase() !== FACTORY_ADDRESS.toLowerCase()) continue;
         try {
           const parsed = factory.interface.parseLog(log);
           if (parsed && parsed.name === "TournamentCreated") {
@@ -63,12 +64,7 @@ export default function CreateTournament() {
       }
 
       if (!tournamentAddress) {
-        const tournaments = await factory.getTournaments();
-        tournamentAddress = tournaments[tournaments.length - 1];
-      }
-
-      if (!tournamentAddress) {
-        throw new Error("Транзакция прошла, но адрес турнира не найден.");
+        throw new Error("Адрес не найден в квитанции. Проверьте транзакцию " + tx.hash);
       }
 
       navigate("/tournaments/" + tournamentAddress);

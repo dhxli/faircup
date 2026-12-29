@@ -58,7 +58,8 @@ export default function TournamentPage() {
     try {
       const signer = await getSigner();
       const contract = new Contract(address, abi, signer);
-      const tx = await contract.start({ gasLimit: 1_000_000n });
+      const estimate = await contract.start.estimateGas();
+      const tx = await contract.start({ gasLimit: (estimate * 130n + 99n) / 100n });
       await tx.wait();
       await load();
     } catch (e) {
